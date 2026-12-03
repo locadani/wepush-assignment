@@ -170,24 +170,24 @@ In short: a bid locks the campaign row; closing claims it. So a bid is either co
 
 ### API
 
-107. Assumption (to verify). The request and response types of [API.md](API.md) are in `apps/api/src/contract.ts`, shared as `@wepush/api/contract`. The file has only types. The web imports them with `import type`, so no server code reaches the browser. The web lists `@wepush/api` and `@wepush/core` as dependencies.
-108. Assumption (to verify). The states in API.md (open, closing, won and so on) are worked out by `campaignState` and `bidState`, in `packages/core` (`states.ts`). Reads use the database clock too (point 97): each request that needs the time asks PostgreSQL for `now()` once.
-109. Assumption (to verify). Input checks beyond points 53 and 54:
+107. Agreed by the author. The request and response types of [API.md](API.md) are in `apps/api/src/contract.ts`, shared as `@wepush/api/contract`. The file has only types. The web imports them with `import type`, so no server code reaches the browser. The web lists `@wepush/api` and `@wepush/core` as dependencies.
+108. Agreed by the author. The states in API.md (open, closing, won and so on) are worked out by `campaignState` and `bidState`, in `packages/core` (`states.ts`). Reads use the database clock too (point 97): each request that needs the time asks PostgreSQL for `now()` once.
+109. Agreed by the author. Input checks beyond points 53 and 54:
      - Spaces at the start and end of the title and description are removed. An empty description is saved as no description.
-     - The title has at most 100 characters (after removing the spaces). The author decided on 3 Dec that the title has a maximum length; the number 100 is to verify. The limit is one constant, `MAX_TITLE_LENGTH` in `packages/core`, used by the API, the form and the database check `campaigns_title_check` (migration `0001_title_length`).
+     - The title has at most 100 characters (after removing the spaces). The author decided on 3 Dec that the title has a maximum length; the author agreed the number 100. The limit is one constant, `MAX_TITLE_LENGTH` in `packages/core`, used by the API, the form and the database check `campaigns_title_check` (migration `0001_title_length`).
      - The deadline must be an ISO 8601 time with a time zone, and strictly later than the database's `now()`.
      - Numbers must be sent as JSON numbers, not as text, and be at most 2,147,483,647 (the largest PostgreSQL `integer`).
      - Unknown fields are ignored.
      - An ID in the address that is not a whole number from 1 to that maximum is a `validation` error, named after the parameter (for example `campaignId`).
-110. Assumption (to verify). Some bad requests are caught by Fastify itself: JSON that cannot be read, a wrong content type, a body that is too large. They all get `400 validation` with the message "The request is not valid" and no `fields`. A body that is not a JSON object gets `validation` with empty `fields`. An unknown address gets `404 not_found`.
-111. Assumption (to verify). The API logs Fastify's JSON lines on standard output. Errors caused by the request (4xx) are logged at level info, with their code. Unexpected errors (500) are logged at level error with all details; the details are never sent to the user. Each saved, changed or withdrawn bid and each "close now" is logged at level info.
-112. Assumption (to verify). An unknown advertiser or creator gets `404 not_found` on every endpoint, lists included, instead of an empty list.
-113. Assumption (to verify). The order of the checks, which decides which error is returned when several apply:
+110. Agreed by the author. Some bad requests are caught by Fastify itself: JSON that cannot be read, a wrong content type, a body that is too large. They all get `400 validation` with the message "The request is not valid" and no `fields`. A body that is not a JSON object gets `validation` with empty `fields`. An unknown address gets `404 not_found`.
+111. Agreed by the author. The API logs Fastify's JSON lines on standard output. Errors caused by the request (4xx) are logged at level info, with their code. Unexpected errors (500) are logged at level error with all details; the details are never sent to the user. Each saved, changed or withdrawn bid and each "close now" is logged at level info.
+112. Agreed by the author. An unknown advertiser or creator gets `404 not_found` on every endpoint, lists included, instead of an empty list.
+113. Agreed by the author. The order of the checks, which decides which error is returned when several apply:
      - Placing or changing a bid: input, creator, campaign (404), campaign accepts bids (409), budget (`above_budget`), profile (`profile_not_matching`).
      - Withdrawing a bid: creator, campaign (404), campaign accepts bids (409), bid exists (404).
      - "Close now": an unknown campaign, or one of another advertiser, is 404. Any other campaign that is not `open` before its deadline is 409 `bidding_closed`; this includes `closing_failed`.
-114. Assumption (to verify). In the results of a closed campaign, "then by amount" (API.md) means lowest amount first.
-115. Assumption (to verify). Placing and changing a bid are one database statement (`insert ... on conflict (campaign_id, creator_id) do update`). So if the same creator sends two requests at once, both succeed and one bid is left, with the values of the request saved last.
+114. Agreed by the author. In the results of a closed campaign, "then by amount" (API.md) means lowest amount first.
+115. Agreed by the author. Placing and changing a bid are one database statement (`insert ... on conflict (campaign_id, creator_id) do update`). So if the same creator sends two requests at once, both succeed and one bid is left, with the values of the request saved last.
 
 ### Screens
 
@@ -197,7 +197,7 @@ In short: a bid locks the campaign row; closing claims it. So a bid is either co
 119. Agreed by the author. The forms do no checks of their own; the server does them all. Text that is not a number is sent as typed, so the server rejects it and its message appears next to the field. Number fields take digits with a dot for decimals, with no comma and no thousands separator. Exception: the title and description fields stop at their maximum length (`maxLength`), using the server's constants (`MAX_TITLE_LENGTH`, `MAX_DESCRIPTION_LENGTH`).
 120. Agreed by the author. Numbers and dates are shown in British English format (`€1,000`, `5 Dec 2026, 18:00`). Prices per 1,000 views, the target CPM included, always have two decimals. The campaign platform `both` is shown as "TikTok or Instagram".
 121. Agreed by the author. The shadcn components are copied into `apps/web/src/components/ui` by shadcn's command line tool (settings in `apps/web/components.json`). They bring the libraries `radix-ui`, `class-variance-authority`, `cn` and `lucide-react`. The dialog has no animation.
-122. Assumption (to verify). If the list of users cannot be loaded, the header leaves out the name and shows no error of its own. The failure is written to the browser console. The page shows the error from its own load, so the same error does not appear twice.
+122. Agreed by the author. If the list of users cannot be loaded, the header leaves out the name and shows no error of its own. The failure is written to the browser console. The page shows the error from its own load, so the same error does not appear twice.
 
 ### GitHub Actions (decision 46)
 
@@ -220,22 +220,30 @@ In short: a bid locks the campaign row; closing claims it. So a bid is either co
      - Agreed by the author: the genres come from all campaigns, not only open ones; "open" means before the deadline and not closed.
 
 
-130. Assumption (to verify). How points 124-129 are served (API.md): new endpoints `GET /api/start` (start page; `/api/users` stays for the header) and `GET /api/creators/:creatorId/profiles`; the campaign detail field `results` is now `bids`; the matches leave out campaigns bid on; each open bid in "My bids" comes with what its card needs.
-131. Assumption (to verify). Open cards on "My bids" are ordered soonest deadline first, so a card does not move when its bid is changed; the past table keeps newest bid first. In "Your profiles" the link is the word "Open" and profiles are in the order they were created. The screen drafts in `drafts/` are not updated.
+130. Agreed by the author. How points 124-129 are served (API.md): new endpoints `GET /api/start` (start page; `/api/users` stays for the header) and `GET /api/creators/:creatorId/profiles`; the campaign detail field `results` is now `bids`; the matches leave out campaigns bid on; each open bid in "My bids" comes with what its card needs.
+131. Agreed by the author. Open cards on "My bids" are ordered soonest deadline first, so a card does not move when its bid is changed; the past table keeps newest bid first. In "Your profiles" the link is the word "Open" and profiles are in the order they were created. The screen drafts in `drafts/` are not updated.
 132. Agreed by the author. Smaller changes: "Your profiles" has no link to the platform (changes 126 and 131; the link stays in the database and is no longer sent by the API, practice 1). The button reads "Close now", without "(debugging)"; its behaviour and purpose (point 39) do not change. The summary line of a closed campaign does not repeat the target CPM, which the campaign's details already show (changes 59).
-     - Assumption (to verify): only the button's label changes, so the documents still call it a debugging button. The target is left out also when there are winners.
+     - Agreed by the author: only the button's label changes, so the documents still call it a debugging button. The target is left out also when there are winners.
 133. Agreed by the author. New advertisers and new creators can be created. There is no editing or deleting.
-     - Assumption (to verify): an advertiser is a name; a creator is a name and at least one profile (platform, handle, genre, followers, engagement rate, average views), with as many as wanted added in the same form. No profile can be added later.
-     - Assumption (to verify): "New advertiser" and "New creator" buttons on the start page open `/advertisers/new` and `/creators/new`. After creating, the app acts as the new user.
-     - Assumption (to verify): names are required, at most 100 characters, and need not be unique. Handles have 1 to 30 letters, digits, dots or underscores, with or without "@", and are saved with "@" in lower case; a handle is unique per platform (point 64). Followers 0 or more, average views at least 1, both whole; engagement rate 0 to 100 with at most 2 decimals. The server checks all of it.
-     - Assumption (to verify): the profile link is made from the handle, as in the sample data.
+     - Agreed by the author: an advertiser is a name; a creator is a name and at least one profile (platform, handle, genre, followers, engagement rate, average views), with as many as wanted added in the same form. No profile can be added later.
+     - Agreed by the author: "New advertiser" and "New creator" buttons on the start page open `/advertisers/new` and `/creators/new`. After creating, the app acts as the new user.
+     - Agreed by the author: names are required, at most 100 characters, and need not be unique. Handles have 1 to 30 letters, digits, dots or underscores, with or without "@", and are saved with "@" in lower case; a handle is unique per platform (point 64). Followers 0 or more, average views at least 1, both whole; engagement rate 0 to 100 with at most 2 decimals. The server checks all of it.
+     - Agreed by the author: the profile link is made from the handle, as in the sample data.
      - The numbers are typed in by the creator, so they can be inflated (point 76).
 134. Agreed by the author. "Your profiles" is a small panel on the left of both creator pages, "Matched campaigns" and "My bids", using the same component (changes where 126 puts it).
-     - Assumption (to verify): "small tab" means a narrow column that is always visible, not a tab that opens and closes. Each profile is a small card in place of the table row, the creator pages are wider, and on a narrow screen the panel is above the page.
-     - Agreed by the author: the panel stays in view while the page scrolls. Assumption (to verify): if it is taller than the window it scrolls on its own, and on a narrow screen, where it is above the page, it does not stay.
+     - Agreed by the author: "small tab" means a narrow column that is always visible, not a tab that opens and closes. Each profile is a small card in place of the table row, the creator pages are wider, and on a narrow screen the panel is above the page.
+     - Agreed by the author: the panel stays in view while the page scrolls. Agreed by the author: if it is taller than the window it scrolls on its own, and on a narrow screen, where it is above the page, it does not stay.
 135. Agreed by the author. A new creator has at most one TikTok and one Instagram profile (changes "as many as wanted" in 133). The server checks it, and the form offers each platform once.
-     - Assumption (to verify): the database does not enforce it; the form is the only way to create profiles besides the sample data, which follows the rule.
+     - Agreed by the author: the database does not enforce it; the form is the only way to create profiles besides the sample data, which follows the rule.
 136. Agreed by the author. The bid card also blocks a bid above the budget, before sending: an error under the field as soon as the amount is above it, and "Place bid" / "Change bid" disabled. A bid equal to the budget is allowed (point 24). The target CPM warning is hidden meanwhile; "Withdraw bid" stays enabled. The server's check stays.
-137. Agreed by the author. The README also says how to delete the app's containers, data and images.
-     - Assumption (to verify): it also covers the Node base image and the build cache, which `docker compose down` leaves behind.
+137. Agreed by the author. The README also says how to delete the app's containers and data, not its images.
+     - Agreed by the author. It does not cover the Node base image or the build cache.
 138. Agreed by the author. The README has no "A short walkthrough" section.
+139. Agreed by the author. In the README, matching, pricing, bidding and closing are described more briefly, with diagrams.
+     - Agreed by the author: "schema" means a diagram, written in Mermaid so GitHub renders it. The reasons behind the choices are kept, and matching and pricing share one section. (Changed by point 141.)
+140. Agreed by the author. The README shows the architecture and says the worker is a separate service.
+     - Agreed by the author: the app keeps the worker as it is, a process with a timer. The author would run it as a separate cron job in production, which the README says; nothing is built for it.
+141. Agreed by the author. In the README, matching, pricing and winners are explained step by step (what each user enters and why), with less detail.
+     - Agreed by the author: the section is four short numbered steps and one paragraph on why, with the tie-break rules. It has no table, diagram, decision numbers, algorithm name (still in "Known limits") or list of what is shown to the creator.
+142. Agreed by the author. The README explains why and how winner selection uses Nemhauser-Ullmann in the "Bidding and closing" section; "Known limits" keeps only the limit.
+143. Agreed by the author. In the README, "Bidding and closing" keeps only the deadline, the worker, no lost bids, once only and retries, without decision numbers.

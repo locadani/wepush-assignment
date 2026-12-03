@@ -4,7 +4,7 @@ Advertisers create campaigns, creators see the campaigns that match their TikTok
 
 There is no login: on the start page you pick who you are acting as. Each row shows what helps to choose.
 
-The reasons behind every choice are in [DECISIONS.md](DECISIONS.md) (numbered points, cited here as "D12"). The API is described in [API.md](API.md) and the words used in [GLOSSARY.md](GLOSSARY.md).
+The reasons behind every choice are in [DECISIONS.md](DECISIONS.md). The API is described in [API.md](API.md) and the words used in [GLOSSARY.md](GLOSSARY.md).
 
 ## Run it
 
@@ -22,7 +22,7 @@ Open <http://localhost:8080>. The first start creates the tables and loads made-
 - **Start empty:** `SEED_DATA=false docker compose up` (on an empty database). Advertisers and creators can then be created from the start page.
 - **Stop:** `docker compose down` (data is kept) or `docker compose down -v` (data is deleted).
 
-### Delete containers, data and images
+### Delete containers and data
 
 Run these in the project folder, the same one you ran `docker compose up` from.
 
@@ -30,18 +30,6 @@ Run these in the project folder, the same one you ran `docker compose up` from.
 |---|---|
 | Containers (data and images are kept) | `docker compose down` |
 | Containers and data | `docker compose down --volumes` |
-| Containers, data and images | `docker compose down --volumes --rmi all` |
-
-The last command removes the app's image (`wepush-app`) and the database image (`postgres:18-alpine`). Docker keeps an image that another container still uses.
-
-Building the app can also leave behind the Node base image and the build cache:
-
-```sh
-docker image rm node:26-alpine   # "No such image" means there is nothing to remove
-docker builder prune             # removes the unused build cache of all projects, not only this one
-```
-
-To check what is left: `docker ps -a`, `docker volume ls` and `docker image ls`.
 
 ### Tests
 
@@ -59,6 +47,17 @@ Each test file that uses the database creates its own temporary database and dro
 GitHub Actions runs the same type checks and tests on every push ([ci.yml](.github/workflows/ci.yml)).
 
 ## How it is built
+
+```mermaid
+flowchart LR
+    U["Browser"] -->|"localhost:8080"| W["web<br>React screens,<br>forwards /api"]
+    W --> A["api<br>REST API"]
+    A --> D[("db<br>PostgreSQL")]
+    K["worker<br>closes overdue campaigns<br>every 60 seconds"] --> D
+    G["migrate<br>creates tables, loads sample data,<br>then exits"] --> D
+```
+
+Each box is a separate Docker Compose service. The **worker** is separate from the API and does not talk to it: they share only the database. It is a process that is always running with its own timer, not a cron job.
 
 | Part | What it does |
 |---|---|
@@ -84,75 +83,97 @@ campaigns     id, advertiser_id, title, description, budget_euros, target_cpm_ce
 bids          id, campaign_id, social_media_id, creator_id, amount_euros, result (won|lost), updated_at
 ```
 
-A campaign can have several winners, so the result is on each bid, not a single assigned creator on the campaign (D1). A bid is made with one profile, but `bids.creator_id` repeats the profile's owner on purpose: a unique rule on (campaign, creator) lets the database enforce one bid per creator per campaign, and a two-column foreign key keeps the creator and the profile consistent (D62).
+A campaign can have several winners, so the result is on each bid, not a single assigned creator on the campaign. A bid is made with one profile, but `bids.creator_id` repeats the profile's owner on purpose: a unique rule on (campaign, creator) lets the database enforce one bid per creator per campaign, and a two-column foreign key keeps the creator and the profile consistent.
 
-Money is in whole euros, the target CPM in cents, and money rules are checked with whole numbers only, never with decimal division (D80).
+Money is in whole euros, the target CPM in cents, and money rules are checked with whole numbers only, never with decimal division.
 
-## Matching
+## Matching, pricing and winners
 
-A profile matches a campaign if the deadline has not passed, the platform and genre fit, the profile has at least the minimum followers and, if the campaign sets one, at least the minimum engagement rate (D18). These are hard filters: they are the requirements the advertiser chose.
+1. **The advertiser creates a campaign** with their goal, a **budget** (the most they spend in total) and a **target CPM** (the most they want to pay per 1,000 views). They also set the deadline, platform, genre, minimum followers and optionally minimum engagement rate.
+2. **Matching: the creator sees the campaigns they qualify for.** The campaign must still be open, and one of their profiles must fit its platform and genre and meet its minimums. These are the advertiser's own requirements, so there is no partial match. Highest possible earnings come first, as that is what creators care about most, then the earlier deadline.
+3. **Pricing: the creator bids** one total price for one video, so the cost is known upfront. The app suggests average views / 1,000 × target CPM, at most the budget.
+4. **After the deadline,** the winners are the bids with the most expected views within the budget and the target CPM. Each is paid their own bid. Ties go to the lowest total cost, then the fewest creators, then the earliest latest bid.
 
-A creator sees each matched campaign once. If several of their profiles match, a selector lists them (D14). The list is ranked by **possible earnings**, highest first, and ties go to the earlier deadline (D19). Possible earnings is what the campaign would pay for the creator's best matching profile at the target CPM. Creators care most about what they can earn, so that comes first.
-
-## Pricing
-
-The advertiser enters one commercial goal: the **target CPM**, the most they pay per 1,000 expected views. Expected views are the profile's **average views** on recent videos. CPM is the language advertisers already use, and average views turn it into a price for each creator.
-
-- **Suggested price** = average views / 1,000 × target CPM, rounded down to whole euros, never more than the budget (D22, D51). When it is capped, the creator sees the uncapped price and the difference (D23).
-- A creator bids **one total price** for one video, not a price per 1,000 views, so the cost is known when the campaign closes (D5).
-- A bid above the budget is rejected. A bid above the target CPM is accepted, with a warning: it can win only if cheaper bids bring the average down (D24).
-- On each card the creator sees the budget, target CPM, their average views, the suggested price, their own price per 1,000 views as they type, the number of bids and the deadline, and one sentence on how winners are picked (D29).
-
-### Picking the winners
-
-Winners are the combination of bids with the **most total expected views** such that together they stay **within the budget** and **within the target CPM** (total amount / total expected views × 1,000). Each winner is paid their own bid. If no combination meets both limits, there are no winners (D25).
-
-Why: the advertiser wants as many views as possible for the money, and the target CPM is a goal for the campaign as a whole. Judging on views, not on price alone, also reduces the risk of paying for a video that nobody watches.
-
-Ties are decided by lowest total cost, then fewest creators (easier to manage), then the combination whose latest bid came earliest (D30).
-
-The best combination is found exactly, not by a greedy rule, with the Nemhauser-Ullmann method: bids are added one at a time, keeping only combinations that no other beats on both cost and views (D50). A test compares it with checking every combination on thousands of small random cases.
+**Why:** CPM is a language advertisers already use, and average views turn it into a price for each creator. Budget and target CPM apply to the winners together, so the advertiser gets as many views as possible for the money.
 
 ## Bidding and closing
 
-- A bid can be placed, changed or withdrawn only before the deadline. After the deadline, bids are rejected even if the worker has not closed the campaign yet (D16, D57).
-- The worker runs every `CLOSING_INTERVAL_SECONDS` (default 60) and closes every open campaign whose deadline has passed, also those missed while it was off (D31, D38).
-- **Bids lock the campaign row; closing claims it.** Every bid transaction first locks the campaign row for sharing and checks the deadline. Closing claims the campaign by changing its status from `open` to `closed` in one statement, which waits for any bid in progress. So a bid is either counted in the closing or rejected, never lost. All time checks use the database clock (D96-D103).
-- Each campaign is closed once: a second run finds it already `closed` and does nothing. Winners, losers and the `closed` status are saved together or not at all (D32, D34).
-- **Retries:** a failed closing is undone and tried again on the next run. After 4 failed attempts the campaign becomes "closing failed": with the default interval that is about 3 minutes after the first attempt. There is no retry button: an administrator has to fix it in the database (D35, D37).
-- **No timeout:** the closing transaction has no time limit. If a bid transaction hung while holding the campaign row, closing would wait for it, and so would the rest of that run.
-- "Close now" is a debugging button only: it moves the deadline to now, so there is one way of closing. It would not be in production (D39).
-- Between the deadline and the closing, the campaign shows as "closing". Open pages do not update by themselves; reload (or click Refresh on a closing campaign) to see changes.
+```mermaid
+stateDiagram-v2
+    state "open: bids can be placed, changed, withdrawn" as Open
+    state "closing: deadline passed, no more bids" as Closing
+    state "closed: winners and losers saved" as Closed
+    state "closing failed: needs an administrator" as Failed
+    [*] --> Open
+    Open --> Closing: deadline passes, or Close now
+    Closing --> Closed: worker run succeeds
+    Closing --> Failed: 4th failed attempt (earlier ones are retried)
+    Closed --> [*]
+```
+
+- **Deadline:** bids are rejected after it, even before the worker has run.
+- **Worker:** every 60 seconds (configurable with `CLOSING_INTERVAL_SECONDS`) it closes all overdue campaigns, including those missed while it was off.
+- **No lost bids:** a bid locks the campaign row and closing claims it, so a bid is either counted or rejected. All time checks use the database clock.
+- **Once only, all or nothing:** a second run does nothing, and results are saved together with the `closed` status.
+- **Retries:** a failed closing is retried; after 4 attempts it needs an administrator.
+
+### How the winning group is found
+
+We use the Nemhauser-Ullmann method, because it always finds the best group without trying every one.
+
+- **Not greedy:** taking the best value for money first can miss the best group. With a €100 budget and a €12 target CPM, and bids of €60 for 7,000 views, €50 for 5,000 and €50 for 5,000, greedy takes the first and gets 7,000 views. The other two together get 10,000.
+- **Not every group:** their number doubles with each bid; 30 bids make about a billion.
+
+How it works:
+
+1. Start with the empty group.
+2. Add the bids one at a time, copying each group with the new bid added, if it stays within the budget.
+3. Drop any group that another one beats: same or lower cost, with same or more views.
+4. Take the group with the most views that is within the target CPM.
+
+Dropping is safe: the better group stays better whatever is added later, and meets the target whenever the dropped one would. The target is checked only at the end, because a later cheap bid can bring the average down.
+
+**Complexity:** O(n × min(B, 2ⁿ)), with n bids and a budget of B euros. At most B + 1 groups are kept (one per cost from €0 to B), and never more than the 2ⁿ that exist. Trying every group would be at least O(2ⁿ).
 
 ## Known limits
 
 These are choices, not oversights. Each says how it could be expanded.
 
-- **The advertiser carries the risk of a weak video.** The price is fixed up front. Judging bids on past views reduces the risk; paying partly on verified views would share it (D5).
-- **Cheaper bids can balance expensive ones.** The target CPM limits the winners together. With a target of €10 and two profiles of 10,000 average views each, bids of €50 and €150 both win; the advertiser still gets the views at the target (D49). In the extreme case one bid can be very expensive for its views: with a €1,000 budget and €10 target, €100 for 100,000 views and €900 for 100 views both win, so the second costs €9,000 per 1,000 views. A per-creator maximum CPM, or a review step where the advertiser excludes bids, would fix this (D74).
-- **Creators are paid their own bid,** so they have a reason to ask more than their cost. A different auction rule (for example, paying the price that would still have won) could change this (D76).
-- **Only views drive price and ranking.** Followers and engagement only filter. A score that also weighs engagement could be added (D76).
-- **Ranking ignores competition,** and the chance of winning is not estimated (D29, D76).
-- **Creators do not see other creators' offers,** only how many bids there are (D28).
-- **An advertiser sees the amounts before closing** and could use "close now" at a convenient moment. "Close now" is a debugging button only (D39, D124).
-- **Cross-posting is not priced:** a bid is for one video on one profile. Posting on a second profile could be an add-on, but it brings in discounts and more (D8).
-- **Profile numbers are made up or typed in by the creator,** and fixed. Real numbers would come from the TikTok and Instagram APIs, which need app approval and each creator's permission; numbers typed in by creators could be inflated (D9, D76).
-- **Views are not verified;** the agreed price is paid (D11). See production.
-- **A bid can be withdrawn at the last second,** and no history of bids is kept (D57).
-- **No login,** so one person can act as several creators (D76).
-- **Nothing happens after winning:** no acceptance, delivery or payment (D76).
-- One genre per profile and campaign; one currency, euros (D20, D27).
-- **Winner selection grows with the number of bids times the budget in euros** (at most budget + 1 combinations are kept). Very large budgets with many bids would need another approach (D50).
-- **The worker closes campaigns one at a time,** and a short database outage can use up all 4 closing attempts (D76).
+- **The advertiser carries the risk of a weak video.** The price is fixed up front. Judging bids on past views reduces the risk; paying partly on verified views would share it.
+- **A very expensive bid can still win.** The target CPM is checked on the average of all winners, not on each bid. With a €1,000 budget and a €10 target, both of these win:
+
+  | Bid | Expected views | Price per 1,000 views |
+  |---|---|---|
+  | €100 | 100,000 | €1 |
+  | €900 | 100 | €9,000 |
+  | **Together: €1,000** | **100,100** | **€9.99** |
+
+  The second bid adds almost no views, but the first is so cheap that the average stays within the target. A maximum price per 1,000 views for each creator, or a review step where the advertiser excludes bids, would fix this.
+- **Creators are paid their own bid,** so they have a reason to ask more than their cost. A different auction rule (for example, paying the price that would still have won) could change this.
+- **Only views drive price and ranking.** Followers and engagement only filter. A score that also weighs engagement could be added.
+- **The list does not consider the chance of winning.** Campaigns are ordered only by what the creator could earn, so a campaign with many bids can be above one with none. The chance of winning is not estimated; each card shows the number of bids.
+- **Creators do not see other creators' offers,** only how many bids there are.
+- **An advertiser sees the amounts before closing** and could use "close now" at a convenient moment. "Close now" is a debugging button only.
+- **Cross-posting is not priced:** a bid is for one video on one profile. Posting on a second profile could be an add-on, but it brings in discounts and more.
+- **Profile numbers are made up or typed in by the creator,** and fixed. Numbers typed in by creators could be inflated.
+- **Views are not verified;** the agreed price is paid whether or not the expected views are reached.
+- **A bid can be withdrawn at the last second,** and no history of bids is kept.
+- **No login,** so one person can act as several creators.
+- **Nothing happens after winning:** no acceptance, delivery or payment.
+- One genre per profile and campaign; one currency, euros.
+- **Winner selection can become slow.** Time grows as O(n × min(B, 2ⁿ)) (see [above](#how-the-winning-group-is-found)). Very large budgets with many bids would need another approach.
+- **The worker closes campaigns one at a time,** so one slow closing delays all the ones after it.
+- **A temporary problem can leave a campaign "closing failed" for good.** The 4 attempts are one interval apart, so a problem lasting about 3 minutes (with the default interval) uses them all. If the database cannot be reached at all, the failure cannot be saved and is not counted.
 
 ## Running it in production
 
 - **Separate images and static web.** One small image each for the API and the worker, and the web built once to static files served by a CDN or web server, instead of `vite preview`.
 - **Managed PostgreSQL** with backups. Migrations run as a release step before the new version starts.
-- **Logs, health checks and alerting.** The API logs JSON lines and the worker logs each closing and failure; production needs them collected, health checks for each service, and an alert when a campaign reaches "closing failed" (D34, D37).
+- **Logs, health checks and alerting.** The API logs JSON lines and the worker logs each closing and failure; production needs them collected, health checks for each service, and an alert when a campaign reaches "closing failed".
 - **Timeouts.** Set a lock or statement timeout on the closing transaction, so one stuck transaction cannot hold up a whole run.
+- **Worker as a cron job.** I would run the worker as a separate service on a cron schedule: each run closes the overdue campaigns and exits, and a new run does not start while one is still going. This needs a small change, as today it is always running with its own timer.
 - **More than one worker is safe** because a campaign can be claimed only once; campaigns could also be closed in parallel.
-- **Each bid keeps the average views it was judged on,** so old results do not appear to change when profile numbers are refreshed (D66).
-- **Real profile numbers and verified views,** through the platforms' APIs with each creator's permission (OAuth), refreshed regularly. After the video is posted, its real views can be read the same way, and part of the payment could depend on them (D5, D9, D11).
-- **Login** for advertisers and creators, pagination of lists, and no "close now" button (D39, D76).
+- **Save the average views on each bid.** Today a bid reads them from the profile. If profile numbers were updated later, a closed campaign would show different views and prices from those used to pick the winners.
+- **Real profile numbers and verified views,** through the platforms' APIs with each creator's permission (OAuth), refreshed regularly. After the video is posted, its real views can be read the same way, and part of the payment could depend on them.
+- **Login** for advertisers and creators, pagination of lists, and no "close now" button.
 - Secrets (the database password) from a secret store, not a fixed value in `docker-compose.yml`.
