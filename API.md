@@ -1,6 +1,6 @@
 # API contract
 
-The agreement between `apps/api` and `apps/web` (decision 78). Behaviour comes from [DECISIONS.md](DECISIONS.md); where the two differ, DECISIONS wins. Points marked **(A)** are assumptions made while drafting, to be verified by the author.
+The agreement between `apps/api` and `apps/web` (decision 78). Behaviour comes from [DECISIONS.md](DECISIONS.md); where the two differ, DECISIONS wins. Points marked **(A)** were assumptions made while drafting; the author approved them on 3 Dec 2026.
 
 ## General
 
