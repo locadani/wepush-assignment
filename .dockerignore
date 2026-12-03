@@ -1,0 +1,9 @@
+**/node_modules
+**/dist
+.git
+.claude
+.github
+*.docx
+*.odt
+.~lock.*
+.DS_Store

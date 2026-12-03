@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.base.json",
+  // No Node types: this package must also run in the browser.
+  "compilerOptions": { "types": [] },
+  "include": ["src"]
+}

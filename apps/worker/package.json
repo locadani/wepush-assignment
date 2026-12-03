@@ -1,0 +1,7 @@
+{
+  "name": "@wepush/worker",
+  "private": true,
+  "type": "module",
+  "scripts": { "typecheck": "tsc -p tsconfig.json", "start": "node src/worker.ts" },
+  "dependencies": { "@wepush/core": "*", "@wepush/db": "*", "drizzle-orm": "^0.45.4" }
+}

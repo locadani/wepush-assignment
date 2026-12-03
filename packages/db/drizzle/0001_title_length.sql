@@ -1,0 +1,1 @@
+ALTER TABLE "campaigns" ADD CONSTRAINT "campaigns_title_check" CHECK (char_length("campaigns"."title") <= 100);

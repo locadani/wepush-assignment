@@ -1,47 +1,61 @@
 # Progress log (3 Dec 2026)
 
-## Setup
+## Resume here: PR 7, feedback after trying the app
 
-- Installed with Homebrew: node 26, colima, docker, docker-compose, docker-buildx. Linked compose and buildx into `~/.docker/cli-plugins`. Colima is running (`colima stop` stops it).
-- Pulled `main` (33c129e).
-- Pull requests are stacked; nothing is merged into `main`.
+- Branch `pr7-feedback` (based on `pr6-readme-ci`), checked out in `.claude/worktrees/build`, committed and pushed as PR 7.
+- Done: DECISIONS.md points 124-129, 132-135 and 136, with code, tests and documents. Type check and 108 tests pass.
+- Not checked in a browser by Claude; the author tried the app during the feedback.
+- To verify: DECISIONS.md 130, 131 and the assumptions under 132-135.
+- A test copy of the app may still be running: `docker compose -p pr7check down -v` removes it.
 
-## Pull requests
+## State
 
-Planned: 1 setup + database, 2 core rules, 3 worker, 4 API, 5 screens, 6 README + CI.
+Everything planned is built. Seven stacked pull requests are open (PR 7 is described above) and **none is merged**.
+
+| PR | Stage | Built by | Reviewed by |
+|---|---|---|---|
+| [#1](https://github.com/locadani/wepush-assignment/pull/1) | Setup and database | Sonnet | Opus (no changes) |
+| [#2](https://github.com/locadani/wepush-assignment/pull/2) | Core rules | Opus | |
+| [#3](https://github.com/locadani/wepush-assignment/pull/3) | Closing job | Opus | |
+| [#4](https://github.com/locadani/wepush-assignment/pull/4) | API | Opus | |
+| [#5](https://github.com/locadani/wepush-assignment/pull/5) | Screens | Sonnet | Opus (3 small fixes) |
+| [#6](https://github.com/locadani/wepush-assignment/pull/6) | README and CI | Opus, Sonnet | Opus (CI: no changes) |
+
+Final check, from a fresh clone of the last branch: `docker compose up --build` works, type check and 101 tests pass, CI is green.
+
+Each branch is based on the one before: merge in order, 1 to 7. If a branch is deleted after merging, check that the next pull request now targets `main`.
+
+## To do (you)
+
+1. Try the app in the browser: on `pr6-readme-ci`, run `CLOSING_INTERVAL_SECONDS=3 docker compose up --build`, then open http://localhost:8080. The branch is checked out in `.claude/worktrees/build`.
+2. Verify the assumptions below.
+3. Merge the pull requests. Deadline: 3 Dec 22:30.
 
 ## To verify
 
+- DECISIONS.md 107-115 (API): shared response types, how states are worked out, input checks, error format, logging, "not found" for unknown users, order of checks, closed results cheapest first after winners, two bids sent at once.
+- The title limit of 100 characters (you asked for a limit; the number is mine).
+- DECISIONS.md 122: if the user list cannot be loaded, the header leaves out the name.
 - The repository is public. `Takehome assignment.docx` is no longer tracked but is still in the git history; `Notes.odt` is tracked.
 
-## Events
+## Agreed by you during the session
 
-- PR 1 agent (setup + database) was reported as stopped by the user before finishing. It left no branch, commit, worktree or PR. Not restarted; waiting for confirmation.
-- You asked for an Opus scan (read-only). Findings below; nothing was changed because of them.
+- API contract (`API.md`).
+- DECISIONS.md 83-106 (setup, core rules, transactions, closing job), 116-121 (screens), 123 (CI) and the "how it could be expanded" ideas in the README.
+- One app image for the app containers; transaction levels kept.
+- The campaign title has a maximum length.
 
-## Opus scan (for you to decide)
+## Problems and limits
 
-1. **Public repo:** commit 0bb48e9 still contains the assignment file, including the company's message to you and your notes. Make the repo private and add reviewers, or re-create it without that history. Also ignore `.claude/` in git.
-2. **Empty app:** plain `docker compose up` has no data (D43 vs D45). Suggested: seed by default.
-3. **No API contract** (endpoints, JSON shapes, errors, "acting as"). Agree it before the API and screens are built.
-4. **Money comparisons** must use integers: `amount_euros*100000 <= target_cpm_cents*views`.
-5. Winner selection logic: no errors found (reasoned, not tested). Test bids need distinct `updated_at`; `updated_at` must be set on every change.
-6. Locking (not tested): READ COMMITTED, read bids after the claim, check the deadline after the lock with the database clock, "close now" as a conditional update.
-7. Engagement rate `numeric` comes back as a string in Drizzle; new bids also need the profile match check (D56 only says changed bids).
-8. CI needs a PostgreSQL service or Testcontainers.
-9. Time risk. Cheapest to drop: shadcn, bid filter, profile selector, withdraw.
-10. Minor: draft screens lack description, advertiser name and profile selector; test the seeded closed campaign's result; order ranking ties by id.
+- Not checked in the screens: browsers other than headless Chromium, narrow windows, keyboard and screen reader use.
+- After switching profile on an existing bid, the field keeps the bid amount; the button reads "Place bid" for a moment after saving.
+- `npm audit`: 4 moderate issues from an old `esbuild` inside `drizzle-kit` (development tool), not fixed. A later audit notice during the screens work was not investigated.
+- DECISIONS.md has two points numbered 78.
+- No timeout on the closing transaction (stated in the README).
 
-## Your answers to the scan
+## How the session went
 
-- 1 (public repo): leave as is.
-- 2: sample data on by default (decision 43).
-- 3: write an API contract first (decision 78); not written yet.
-- Transaction details: left to Opus (decision 79).
-- 4: whole-number money comparisons agreed (decision 80).
-
-## Handoff to the coding tab
-
-- API contract drafted in `API.md` (decision 81): check the points marked (A).
-- Models chosen (decision 82).
-- Coding happens in another session. `DECISIONS.md`, `API.md` and this file are NOT committed or pushed yet; agents that branch from GitHub will not see them until they are.
+- Before this session: Homebrew installs of node 26, colima, docker, compose and buildx (`colima stop` stops it). A first PR 1 agent was stopped before finishing and left nothing behind; an Opus scan led to decisions 43, 78 and 80.
+- `DECISIONS.md`, `API.md` and this file were committed and pushed to `main` (8526472). Nothing else was pushed to `main`.
+- Agents worked one at a time in `.claude/worktrees/build`.
+- Browser testing used Playwright installed outside the project; its browser is in `~/Library/Caches/ms-playwright`.
