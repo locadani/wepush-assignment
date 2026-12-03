@@ -17,14 +17,18 @@ import { ErrorMessage } from './error-message.tsx';
 /** The debugging button that moves the deadline to now, with a confirmation (decision 39). */
 export function CloseNow({ path, onClosed }: { path: string; onClosed: () => void }) {
   const [error, setError] = useState<string>();
+  const [sending, setSending] = useState(false);
 
   async function closeNow() {
     setError(undefined);
+    setSending(true);
     try {
       await postEmpty(path);
       onClosed();
     } catch (failure) {
       setError(toFailure(failure).message);
+    } finally {
+      setSending(false);
     }
   }
 
@@ -32,7 +36,7 @@ export function CloseNow({ path, onClosed }: { path: string; onClosed: () => voi
     <div className="space-y-2">
       <AlertDialog>
         <AlertDialogTrigger asChild>
-          <Button variant="outline">Close now (debugging)</Button>
+          <Button variant="outline" disabled={sending}>Close now (debugging)</Button>
         </AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogHeader>

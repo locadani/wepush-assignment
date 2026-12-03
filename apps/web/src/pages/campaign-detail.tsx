@@ -44,7 +44,7 @@ export function CampaignDetailPage() {
             </Facts>
             <p>
               <b>{campaign.bidCount} {campaign.bidCount === 1 ? 'bid' : 'bids'} received.</b>
-              {campaign.state !== 'closed' && ' Details are shown after closing.'}
+              {(campaign.state === 'open' || campaign.state === 'closing') && ' Details are shown after closing.'}
             </p>
             {campaign.state === 'closing' && <p>The deadline has passed. Reload the page to see the results once the campaign is closed.</p>}
             {campaign.state === 'closing_failed' && <p>Closing failed: there are no winners or losers.</p>}
