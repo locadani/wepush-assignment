@@ -9,6 +9,12 @@ export function parseWholeNumber(text: string): number | null {
   return Number.isSafeInteger(value) ? value : null;
 }
 
+/** Digits with a dot for decimals; `null` for anything else. */
+export function parseDecimal(text: string): number | null {
+  const trimmed = text.trim();
+  return /^\d+(\.\d+)?$/.test(trimmed) ? Number(trimmed) : null;
+}
+
 /**
  * Euros with at most two decimals, as whole cents; `null` for anything else. The digits are
  * read separately, because multiplying a decimal by 100 is not exact (4.35 * 100 = 434.99999999999994).

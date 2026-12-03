@@ -12,3 +12,11 @@ export type Genre = (typeof GENRES)[number];
 // (decisions 54 and 109).
 export const MAX_TITLE_LENGTH = 100;
 export const MAX_DESCRIPTION_LENGTH = 500;
+
+// Names of advertisers and creators, and the handle of a profile without its "@".
+export const MAX_NAME_LENGTH = 100;
+export const MAX_HANDLE_LENGTH = 30;
+
+/** The sample link of a profile; it leads to no real page (decision 126). */
+export const sampleProfileLink = (platform: Platform, handle: string) =>
+  `https://${platform}.example.com/${handle.slice(1)}`;

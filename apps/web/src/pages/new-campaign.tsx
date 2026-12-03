@@ -11,7 +11,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea';
 import { post, toFailure, type ApiFailure } from '@/lib/api.ts';
 import { CAMPAIGN_PLATFORM_NAMES, GENRE_NAMES } from '@/lib/format.ts';
-import { localToUtc, parseCents, parseWholeNumber } from '@/lib/input.ts';
+import { localToUtc, parseCents, parseDecimal, parseWholeNumber } from '@/lib/input.ts';
 
 const EMPTY = {
   title: '',
@@ -38,7 +38,7 @@ function toRequest(form: Form) {
     platform: form.platform,
     genre: form.genre,
     minFollowers: parseWholeNumber(form.minFollowers) ?? form.minFollowers,
-    minEngagementRate: engagement === '' ? null : /^\d+(\.\d+)?$/.test(engagement) ? Number(engagement) : engagement,
+    minEngagementRate: engagement === '' ? null : parseDecimal(engagement) ?? engagement,
   } satisfies Record<keyof NewCampaignRequest, unknown>;
 }
 

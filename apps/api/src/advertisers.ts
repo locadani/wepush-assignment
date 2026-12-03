@@ -3,7 +3,7 @@ import { campaignState } from '@wepush/core';
 import { bids, campaigns, creators, socialMedia, type Db } from '@wepush/db';
 import { and, asc, desc, eq, gt, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
-import type { CampaignDetail, CampaignListItem, CampaignResult, NewCampaignResponse } from './contract.ts';
+import type { CampaignBid, CampaignDetail, CampaignListItem, NewCampaignResponse } from './contract.ts';
 import { ApiError, notFound } from './errors.ts';
 import { bidCount, databaseNow, requireAdvertiser } from './queries.ts';
 import { readId, readNewCampaign } from './validation.ts';
@@ -72,8 +72,8 @@ export function advertiserRoutes(app: FastifyInstance, db: Db) {
       ...campaign,
       state,
       biddingDeadline: biddingDeadline.toISOString(),
-      // Bids are sent only once the campaign is closed (decisions 26, 61; practice 1).
-      results: state === 'closed' ? await results(db, campaignId) : null,
+      // The advertiser sees their campaign's bids at all times (decision 124).
+      bids: await campaignBids(db, campaignId, state === 'closed'),
     };
   });
 
@@ -98,8 +98,8 @@ export function advertiserRoutes(app: FastifyInstance, db: Db) {
   });
 }
 
-/** All bids of a closed campaign: winners first, then by amount, then by bid ID. */
-async function results(db: Db, campaignId: number): Promise<CampaignResult[]> {
+/** All bids of a campaign: winners first once closed, then by amount, then by bid ID. */
+async function campaignBids(db: Db, campaignId: number, closed: boolean): Promise<CampaignBid[]> {
   const rows = await db
     .select({
       bidId: bids.id,
@@ -114,10 +114,12 @@ async function results(db: Db, campaignId: number): Promise<CampaignResult[]> {
     .innerJoin(socialMedia, eq(bids.socialMediaId, socialMedia.id))
     .innerJoin(creators, eq(bids.creatorId, creators.id))
     .where(eq(bids.campaignId, campaignId))
-    // 'won' < 'lost' in the enum order, so winners come first.
+    // 'won' < 'lost' in the enum order, so winners come first. Before closing no bid has a result.
     .orderBy(asc(bids.result), asc(bids.amountEuros), asc(bids.id));
-  return rows.map(({ result, ...row }) => {
-    if (result === null) throw new Error(`Bid ${row.bidId} of closed campaign ${campaignId} has no result`);
-    return { ...row, result };
+  return rows.map((row) => {
+    // The campaign may have been closed since its state was read: results are shown only with `closed`.
+    if (!closed) return { ...row, result: null };
+    if (row.result === null) throw new Error(`Bid ${row.bidId} of closed campaign ${campaignId} has no result`);
+    return row;
   });
 }

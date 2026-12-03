@@ -32,6 +32,45 @@ export interface UsersResponse {
   creators: User[];
 }
 
+/** GET /api/start: what the start page shows to choose from. */
+export interface StartResponse {
+  advertisers: (User & {
+    campaignCount: number;
+    openCampaignCount: number;
+    /** Of all their campaigns, each once, in the order of the fixed list. */
+    genres: Genre[];
+  })[];
+  creators: (User & { openBidCount: number; profiles: { platform: Platform; handle: string; genre: Genre }[] })[];
+}
+
+/** POST /api/advertisers (decision 133) */
+export interface NewAdvertiserRequest {
+  name: string;
+}
+
+export interface NewProfile {
+  platform: Platform;
+  /** With or without the "@"; saved with it, in lower case. */
+  handle: string;
+  genre: Genre;
+  followers: number;
+  /** A percentage, 0 to 100, at most two decimals. */
+  engagementRate: number;
+  averageViews: number;
+}
+
+/** POST /api/creators (decision 133) */
+export interface NewCreatorRequest {
+  name: string;
+  /** At least one. */
+  profiles: NewProfile[];
+}
+
+/** 201 response of POST /api/advertisers and POST /api/creators */
+export interface NewUserResponse {
+  id: number;
+}
+
 // Advertiser
 
 /** GET /api/advertisers/:advertiserId/campaigns, newest first. */
@@ -63,14 +102,15 @@ export interface NewCampaignResponse {
   id: number;
 }
 
-export interface CampaignResult {
+export interface CampaignBid {
   bidId: number;
   creatorName: string;
   platform: Platform;
   handle: string;
   amountEuros: number;
   averageViews: number;
-  result: 'won' | 'lost';
+  /** `null` unless the campaign is closed. */
+  result: 'won' | 'lost' | null;
 }
 
 /** GET /api/advertisers/:advertiserId/campaigns/:campaignId */
@@ -87,11 +127,22 @@ export interface CampaignDetail {
   minFollowers: number;
   minEngagementRate: number | null;
   bidCount: number;
-  /** `null` unless `state` is `closed`. Winners first, then by amount, then by bid ID. */
-  results: CampaignResult[] | null;
+  /** Winners first once closed, then by amount, then by bid ID. */
+  bids: CampaignBid[];
 }
 
 // Creator
+
+/** GET /api/creators/:creatorId/profiles, all of them, by ID. */
+export interface CreatorProfile {
+  profileId: number;
+  platform: Platform;
+  handle: string;
+  genre: Genre;
+  followers: number;
+  engagementRate: number;
+  averageViews: number;
+}
 
 export interface MatchProfile {
   profileId: number;
@@ -104,7 +155,7 @@ export interface MatchProfile {
   uncappedPriceEuros: number;
 }
 
-/** GET /api/creators/:creatorId/matches, ranked (decision 19). */
+/** GET /api/creators/:creatorId/matches: campaigns not bid on, ranked (decision 19). */
 export interface Match {
   campaignId: number;
   title: string;
@@ -118,7 +169,7 @@ export interface Match {
   defaultProfileId: number;
   /** Highest suggested price first, then lowest ID. */
   profiles: MatchProfile[];
-  /** `null` if the creator has not bid. */
+  /** `null` if the creator has not bid; always so in the matches. */
   bid: { profileId: number; amountEuros: number } | null;
 }
 
@@ -136,4 +187,6 @@ export interface MyBid {
   handle: string;
   amountEuros: number;
   state: BidState;
+  /** What is needed to change or withdraw the bid; `null` unless the bid is open. */
+  card: Match | null;
 }

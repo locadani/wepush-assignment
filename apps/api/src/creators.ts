@@ -11,9 +11,9 @@ import {
   type Db,
   type Transaction,
 } from '@wepush/db';
-import { and, desc, eq, gt } from 'drizzle-orm';
+import { and, asc, desc, eq, gt } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
-import type { Match, MyBid } from './contract.ts';
+import type { CreatorProfile, Match, MyBid } from './contract.ts';
 import { ApiError, notFound } from './errors.ts';
 import { bidCount, databaseNow, requireCreator } from './queries.ts';
 import { readBid, readId } from './validation.ts';
@@ -33,7 +33,8 @@ function profilesOf(db: Db | Transaction, creatorId: number) {
       averageViews: socialMedia.averageViews,
     })
     .from(socialMedia)
-    .where(eq(socialMedia.creatorId, creatorId));
+    .where(eq(socialMedia.creatorId, creatorId))
+    .orderBy(asc(socialMedia.id));
 }
 
 /** Locks the campaign for a bid change and checks it still takes bids (decision 16). */
@@ -44,62 +45,79 @@ async function lockOpenCampaign(tx: Transaction, campaignId: number) {
   return lock;
 }
 
+/** The open campaigns that match the creator's profiles, ranked, with the creator's bid if any. */
+async function matchesOf(db: Db, creatorId: number, now: Date): Promise<Match[]> {
+  const profiles = await profilesOf(db, creatorId);
+  const open = await db
+    .select({
+      id: campaigns.id,
+      title: campaigns.title,
+      description: campaigns.description,
+      advertiserName: advertisers.name,
+      platform: campaigns.platform,
+      genre: campaigns.genre,
+      minFollowers: campaigns.minFollowers,
+      minEngagementRate: campaigns.minEngagementRate,
+      budgetEuros: campaigns.budgetEuros,
+      targetCpmCents: campaigns.targetCpmCents,
+      biddingDeadline: campaigns.biddingDeadline,
+      bidCount,
+    })
+    .from(campaigns)
+    .innerJoin(advertisers, eq(campaigns.advertiserId, advertisers.id))
+    .where(and(eq(campaigns.status, 'open'), gt(campaigns.biddingDeadline, now)));
+  const ownBids = await db
+    .select({ campaignId: bids.campaignId, profileId: bids.socialMediaId, amountEuros: bids.amountEuros })
+    .from(bids)
+    .where(eq(bids.creatorId, creatorId));
+  const bidByCampaign = new Map(ownBids.map(({ campaignId, ...bid }) => [campaignId, bid]));
+
+  return findMatches(open, profiles, now).map(({ campaign, profiles: matching }) => {
+    const bid = bidByCampaign.get(campaign.id) ?? null;
+    const profileIds = matching.map((p) => p.profile.id);
+    return {
+      campaignId: campaign.id,
+      title: campaign.title,
+      description: campaign.description,
+      advertiserName: campaign.advertiserName,
+      genre: campaign.genre,
+      budgetEuros: campaign.budgetEuros,
+      targetCpmCents: campaign.targetCpmCents,
+      biddingDeadline: campaign.biddingDeadline.toISOString(),
+      bidCount: campaign.bidCount,
+      // The bid's profile always matches (decision 56); the check only guards the default.
+      defaultProfileId: bid !== null && profileIds.includes(bid.profileId) ? bid.profileId : profileIds[0]!,
+      profiles: matching.map(({ profile, suggestedPriceEuros, uncappedPriceEuros }) => ({
+        profileId: profile.id,
+        platform: profile.platform,
+        handle: profile.handle,
+        averageViews: profile.averageViews,
+        suggestedPriceEuros,
+        uncappedPriceEuros,
+      })),
+      bid,
+    };
+  });
+}
+
 export function creatorRoutes(app: FastifyInstance, db: Db) {
+  app.get('/api/creators/:creatorId/profiles', async (request): Promise<CreatorProfile[]> => {
+    const creatorId = readId(request.params, 'creatorId');
+    await requireCreator(db, creatorId);
+    const profiles = await profilesOf(db, creatorId);
+    return profiles.map(({ id, engagementRate, ...profile }) => ({
+      ...profile,
+      profileId: id,
+      engagementRate: Number(engagementRate),
+    }));
+  });
+
+  // Only campaigns not bid on: the others are in "My bids" (decision 128).
   app.get('/api/creators/:creatorId/matches', async (request): Promise<Match[]> => {
     const creatorId = readId(request.params, 'creatorId');
     await requireCreator(db, creatorId);
-    const now = await databaseNow(db);
-    const profiles = await profilesOf(db, creatorId);
-    const open = await db
-      .select({
-        id: campaigns.id,
-        title: campaigns.title,
-        description: campaigns.description,
-        advertiserName: advertisers.name,
-        platform: campaigns.platform,
-        genre: campaigns.genre,
-        minFollowers: campaigns.minFollowers,
-        minEngagementRate: campaigns.minEngagementRate,
-        budgetEuros: campaigns.budgetEuros,
-        targetCpmCents: campaigns.targetCpmCents,
-        biddingDeadline: campaigns.biddingDeadline,
-        bidCount,
-      })
-      .from(campaigns)
-      .innerJoin(advertisers, eq(campaigns.advertiserId, advertisers.id))
-      .where(and(eq(campaigns.status, 'open'), gt(campaigns.biddingDeadline, now)));
-    const ownBids = await db
-      .select({ campaignId: bids.campaignId, profileId: bids.socialMediaId, amountEuros: bids.amountEuros })
-      .from(bids)
-      .where(eq(bids.creatorId, creatorId));
-    const bidByCampaign = new Map(ownBids.map(({ campaignId, ...bid }) => [campaignId, bid]));
-
-    return findMatches(open, profiles, now).map(({ campaign, profiles: matching }) => {
-      const bid = bidByCampaign.get(campaign.id) ?? null;
-      const profileIds = matching.map((p) => p.profile.id);
-      return {
-        campaignId: campaign.id,
-        title: campaign.title,
-        description: campaign.description,
-        advertiserName: campaign.advertiserName,
-        genre: campaign.genre,
-        budgetEuros: campaign.budgetEuros,
-        targetCpmCents: campaign.targetCpmCents,
-        biddingDeadline: campaign.biddingDeadline.toISOString(),
-        bidCount: campaign.bidCount,
-        // The bid's profile always matches (decision 56); the check only guards the default.
-        defaultProfileId: bid !== null && profileIds.includes(bid.profileId) ? bid.profileId : profileIds[0]!,
-        profiles: matching.map(({ profile, suggestedPriceEuros, uncappedPriceEuros }) => ({
-          profileId: profile.id,
-          platform: profile.platform,
-          handle: profile.handle,
-          averageViews: profile.averageViews,
-          suggestedPriceEuros,
-          uncappedPriceEuros,
-        })),
-        bid,
-      };
-    });
+    const all = await matchesOf(db, creatorId, await databaseNow(db));
+    return all.filter((match) => match.bid === null);
   });
 
   // Places or changes the bid (decisions 16, 17, 24, 56).
@@ -168,9 +186,10 @@ export function creatorRoutes(app: FastifyInstance, db: Db) {
       .innerJoin(socialMedia, eq(bids.socialMediaId, socialMedia.id))
       .where(eq(bids.creatorId, creatorId))
       .orderBy(desc(bids.updatedAt), desc(bids.id));
-    return rows.map(({ status, biddingDeadline, result, ...bid }) => ({
-      ...bid,
-      state: bidState(campaignState(status, biddingDeadline, now), result),
-    }));
+    const cards = new Map((await matchesOf(db, creatorId, now)).map((match) => [match.campaignId, match]));
+    return rows.map(({ status, biddingDeadline, result, ...bid }) => {
+      const state = bidState(campaignState(status, biddingDeadline, now), result);
+      return { ...bid, state, card: state === 'open' ? (cards.get(bid.campaignId) ?? null) : null };
+    });
   });
 }

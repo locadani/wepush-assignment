@@ -66,7 +66,7 @@ describe('sample data', () => {
   test('two profiles of one creator match the same campaign', async () => {
     const { allCampaigns, campaign, profilesOf } = await load();
     const now = new Date();
-    for (const [name, title] of [['Anna', 'Morning workout shake'], ['Elena', 'Weekend city breaks']]) {
+    for (const [name, title] of [['Emma', 'Morning workout shake'], ['Chloe', 'Weekend city breaks']]) {
       const match = findMatches(allCampaigns, profilesOf(name!), now).find((m) => m.campaign.id === campaign(title!).id);
       expect(match?.profiles).toHaveLength(2);
     }
@@ -76,9 +76,9 @@ describe('sample data', () => {
     const { allCampaigns, campaign, profilesOf } = await load();
     const now = new Date();
     for (const [name, title, uncapped, capped] of [
-      ['Davide', 'Morning workout shake', 1_200, 500],
-      ['Elena', 'Weekend city breaks', 525, 300],
-      ['Marco', 'Quick dinner kits', 570, 400],
+      ['Daniel', 'Morning workout shake', 1_200, 500],
+      ['Chloe', 'Weekend city breaks', 525, 300],
+      ['Jack', 'Quick dinner kits', 570, 400],
     ] as const) {
       const match = findMatches(allCampaigns, profilesOf(name), now).find((m) => m.campaign.id === campaign(title).id);
       expect(match?.profiles[0]).toMatchObject({ uncappedPriceEuros: uncapped, suggestedPriceEuros: capped });
@@ -93,12 +93,12 @@ describe('sample data', () => {
       .map((b) => ({ ...b, averageViews: profile(b.socialMediaId).averageViews }));
     const winners = selectWinners(competing, summer.budgetEuros, summer.targetCpmCents);
 
-    const annaId = profilesOf('Anna')[0]!.creatorId;
-    const davideId = profilesOf('Davide')[0]!.creatorId;
+    const emmaId = profilesOf('Emma')[0]!.creatorId;
+    const danielId = profilesOf('Daniel')[0]!.creatorId;
     expect(competing).toHaveLength(3);
-    expect(winners.map((b) => b.creatorId).sort((a, b) => a - b)).toEqual([annaId, davideId].sort((a, b) => a - b));
-    const anna = winners.find((b) => b.creatorId === annaId)!;
-    expect(isAboveTargetCpm(anna.amountEuros, anna.averageViews, summer.targetCpmCents)).toBe(true);
+    expect(winners.map((b) => b.creatorId).sort((a, b) => a - b)).toEqual([emmaId, danielId].sort((a, b) => a - b));
+    const emma = winners.find((b) => b.creatorId === emmaId)!;
+    expect(isAboveTargetCpm(emma.amountEuros, emma.averageViews, summer.targetCpmCents)).toBe(true);
     expect(resultTotals(winners)).toEqual({ spentEuros: 1_180, expectedViews: 190_000, pricePer1000ViewsCents: 622 });
   });
 });
@@ -123,7 +123,7 @@ describe('the database rejects', () => {
     ['negative followers', () => addProfile({ followers: -1 }), 'social_media_followers_check'],
     ['engagement rate above 100', () => addProfile({ engagementRate: 100.01 }), 'social_media_engagement_rate_check'],
     ['average views of 0', () => addProfile({ averageViews: 0 }), 'social_media_average_views_check'],
-    ['a handle used twice on a platform', () => addProfile({ handle: '@anna.fit' }), 'social_media_platform_handle_unique'],
+    ['a handle used twice on a platform', () => addProfile({ handle: '@emma.fit' }), 'social_media_platform_handle_unique'],
     ['a budget of 0', () => addCampaign({ budgetEuros: 0 }), 'campaigns_budget_euros_check'],
     ['a target CPM of 0', () => addCampaign({ targetCpmCents: 0 }), 'campaigns_target_cpm_cents_check'],
     ['negative minimum followers', () => addCampaign({ minFollowers: -1 }), 'campaigns_min_followers_check'],

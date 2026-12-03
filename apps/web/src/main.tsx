@@ -6,7 +6,9 @@ import { CampaignDetailPage } from '@/pages/campaign-detail.tsx';
 import { CampaignListPage } from '@/pages/campaign-list.tsx';
 import { MatchesPage } from '@/pages/matches.tsx';
 import { MyBidsPage } from '@/pages/my-bids.tsx';
+import { NewAdvertiserPage } from '@/pages/new-advertiser.tsx';
 import { NewCampaignPage } from '@/pages/new-campaign.tsx';
+import { NewCreatorPage } from '@/pages/new-creator.tsx';
 import { StartPage } from '@/pages/start.tsx';
 import './index.css';
 
@@ -15,6 +17,8 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<StartPage />} />
+        <Route path="/advertisers/new" element={<NewAdvertiserPage />} />
+        <Route path="/creators/new" element={<NewCreatorPage />} />
         <Route path="/advertisers/:advertiserId" element={<Layout role="advertiser" />}>
           <Route path="campaigns" element={<CampaignListPage />} />
           <Route path="campaigns/new" element={<NewCampaignPage />} />

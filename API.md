@@ -45,10 +45,35 @@ The agreement between `apps/api` and `apps/web` (decision 78). Behaviour comes f
 ### `GET /api/users`
 
 ```json
-{ "advertisers": [{ "id": 1, "name": "Peak Nutrition" }], "creators": [{ "id": 1, "name": "Anna" }] }
+{ "advertisers": [{ "id": 1, "name": "Peak Nutrition" }], "creators": [{ "id": 1, "name": "Emma" }] }
 ```
 
 The header takes the acting user's name from this list. **(A)**
+
+### `GET /api/start`
+
+What the start page shows to choose from (decision 129).
+
+```json
+{ "advertisers": [{ "id": 1, "name": "Peak Nutrition", "campaignCount": 3, "openCampaignCount": 2, "genres": ["fitness", "food"] }],
+  "creators": [{ "id": 1, "name": "Emma", "openBidCount": 1,
+                 "profiles": [{ "platform": "tiktok", "handle": "@emma.fit", "genre": "fitness" }] }] }
+```
+
+### `POST /api/advertisers` and `POST /api/creators`
+
+New users (decision 133). Both return `201 { "id": 3 }`.
+
+```json
+{ "name": "Bright Labs" }
+```
+
+```json
+{ "name": "Nina", "profiles": [{ "platform": "tiktok", "handle": "@nina.fit", "genre": "fitness",
+                                 "followers": 20000, "engagementRate": 4.25, "averageViews": 8000 }] }
+```
+
+A creator has at most one profile per platform (decision 135). Errors in a profile are named by position, for example `profiles.0.handle`; a handle already used on the platform is one of them.
 
 ## Advertiser
 
@@ -76,11 +101,11 @@ Rules are in decisions 53 and 54; the title has at most 100 characters (decision
 { "id": 1, "title": "...", "description": null, "state": "closed", "biddingDeadline": "...",
   "budgetEuros": 1000, "targetCpmCents": 1000, "platform": "tiktok", "genre": "fitness",
   "minFollowers": 10000, "minEngagementRate": null, "bidCount": 3,
-  "results": [{ "bidId": 5, "creatorName": "Anna", "platform": "tiktok", "handle": "@anna.fit",
+  "bids": [{ "bidId": 5, "creatorName": "Emma", "platform": "tiktok", "handle": "@emma.fit",
                 "amountEuros": 480, "averageViews": 40000, "result": "won" }] }
 ```
 
-`results` is `null` unless `state` is `closed`. Order: winners first, then by amount, then by bid ID. **(A)**
+`bids` holds every bid, in every state (decision 124). `result` is `null` unless `state` is `closed`. Order: winners first once closed, then by amount (lowest first), then by bid ID.
 
 ### `POST /api/advertisers/:advertiserId/campaigns/:campaignId/close-now`
 
@@ -88,23 +113,32 @@ No body. Returns `204`. Only for an `open` campaign before its deadline.
 
 ## Creator
 
+### `GET /api/creators/:creatorId/profiles`
+
+All of the creator's profiles, by ID (decision 126).
+
+```json
+[{ "profileId": 3, "platform": "tiktok", "handle": "@emma.fit", "genre": "fitness", "followers": 85000,
+   "engagementRate": 6.4, "averageViews": 40000 }]
+```
+
 ### `GET /api/creators/:creatorId/matches`
 
-Ranked as in decision 19; remaining ties by campaign ID. **(A)** The filter of decision 21 is applied in the web, using `bid`. **(A)**
+Only campaigns the creator has not bid on (decision 128). Ranked as in decision 19; remaining ties by campaign ID. **(A)**
 
 ```json
 [{ "campaignId": 1, "title": "...", "description": null, "advertiserName": "Peak Nutrition",
    "genre": "fitness", "budgetEuros": 1000, "targetCpmCents": 1000, "biddingDeadline": "...", "bidCount": 4,
    "defaultProfileId": 3,
-   "profiles": [{ "profileId": 3, "platform": "tiktok", "handle": "@anna.fit", "averageViews": 40000,
+   "profiles": [{ "profileId": 3, "platform": "tiktok", "handle": "@emma.fit", "averageViews": 40000,
                   "suggestedPriceEuros": 400, "uncappedPriceEuros": 400 }],
-   "bid": { "profileId": 3, "amountEuros": 480 } }]
+   "bid": null }]
 ```
 
 - `profiles` holds only matching profiles, highest `suggestedPriceEuros` first, then lowest ID. **(A)**
-- `defaultProfileId` is the bid's profile, otherwise the first of `profiles`.
+- `defaultProfileId` is the bid's profile (in a card of `GET .../bids`), otherwise the first of `profiles`.
 - The price is capped when `uncappedPriceEuros > budgetEuros`. A `suggestedPriceEuros` of 0 is shown as "below €1" (decision 55).
-- `bid` is `null` if the creator has not bid.
+- `bid` is always `null` here. In a card of `GET .../bids` it is `{ "profileId": 3, "amountEuros": 480 }`.
 
 ### `PUT /api/creators/:creatorId/campaigns/:campaignId/bid`
 
@@ -125,5 +159,8 @@ Withdraws the bid (decision 57). Returns `204`.
 Newest bid time first. **(A)**
 
 ```json
-[{ "campaignId": 1, "campaignTitle": "...", "platform": "tiktok", "handle": "@anna.fit", "amountEuros": 480, "state": "open" }]
+[{ "campaignId": 1, "campaignTitle": "...", "platform": "tiktok", "handle": "@emma.fit", "amountEuros": 480, "state": "open",
+   "card": { "campaignId": 1, "...": "..." } }]
 ```
+
+`card` has the shape of one item of `GET .../matches`, with `bid` filled in. It is `null` unless `state` is `open` (decision 128).

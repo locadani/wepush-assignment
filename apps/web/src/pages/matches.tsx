@@ -3,39 +3,32 @@ import { useState } from 'react';
 import { useParams } from 'react-router';
 import { BidCard } from '@/components/bid-card.tsx';
 import { Loaded } from '@/components/loaded.tsx';
-import { Button } from '@/components/ui/button';
+import { MovedNotice } from '@/components/moved-notice.tsx';
 import { useLoad } from '@/lib/use-load.ts';
 
-// The filter of decision 21, applied here to the loaded list.
-const FILTERS = {
-  all: { label: 'All', keep: () => true },
-  bid: { label: 'Bid on', keep: (match: Match) => match.bid !== null },
-  notBid: { label: 'Not bid on', keep: (match: Match) => match.bid === null },
-};
-type Filter = keyof typeof FILTERS;
-
+/** The matched campaigns not bid on yet (decision 128). */
 export function MatchesPage() {
   const { creatorId } = useParams();
   const { data, error, reload } = useLoad<Match[]>(`/api/creators/${creatorId}/matches`);
-  const [filter, setFilter] = useState<Filter>('all');
+  const [placed, setPlaced] = useState<string>();
   return (
     <>
-      <div className="flex gap-2">
-        {(Object.keys(FILTERS) as Filter[]).map((key) => (
-          <Button key={key} variant={key === filter ? 'default' : 'outline'} aria-pressed={key === filter} onClick={() => setFilter(key)}>
-            {FILTERS[key].label}
-          </Button>
-        ))}
-      </div>
+      <h2 className="font-semibold">Matched campaigns</h2>
+      {placed && <MovedNotice message={`Bid on "${placed}" saved.`} to={`/creators/${creatorId}/bids`} link="See it in My bids" />}
       <Loaded data={data} error={error}>
         {(matches) => (
           <>
-            {!matches.some(FILTERS[filter].keep) && <p className="text-muted-foreground">No campaigns to show.</p>}
-            {/* Filtered out cards are hidden, not removed, so what was typed is kept. */}
+            {matches.length === 0 && <p className="text-muted-foreground">No campaigns to show.</p>}
             {matches.map((match) => (
-              <div key={match.campaignId} hidden={!FILTERS[filter].keep(match)}>
-                <BidCard match={match} creatorId={creatorId!} onChanged={reload} />
-              </div>
+              <BidCard
+                key={match.campaignId}
+                match={match}
+                creatorId={creatorId!}
+                onChanged={() => {
+                  setPlaced(match.title);
+                  reload();
+                }}
+              />
             ))}
           </>
         )}

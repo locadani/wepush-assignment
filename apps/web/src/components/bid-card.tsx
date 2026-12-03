@@ -21,8 +21,10 @@ import { ErrorMessage } from './error-message.tsx';
 import { FieldError } from './form-field.tsx';
 import { Facts, Notice, Panel } from './panel.tsx';
 
-/** One matched campaign, where the creator places, changes or withdraws the bid (decisions 14-17, 29, 57). */
-export function BidCard({ match, creatorId, onChanged }: { match: Match; creatorId: string; onChanged: () => void }) {
+export type BidAction = 'saved' | 'withdrawn';
+
+/** One matched campaign, where the creator places, changes or withdraws the bid (decisions 14, 17, 29, 57, 128). */
+export function BidCard({ match, creatorId, onChanged }: { match: Match; creatorId: string; onChanged: (action: BidAction) => void }) {
   const [profileId, setProfileId] = useState(match.defaultProfileId);
   // `null` until the creator types: the field then shows the bid, or else the suggested price.
   const [typed, setTyped] = useState<string | null>(null);
@@ -47,14 +49,14 @@ export function BidCard({ match, creatorId, onChanged }: { match: Match; creator
     setMessage(undefined);
   }
 
-  async function run(action: () => Promise<void>, done: string) {
+  async function run(action: () => Promise<void>, done: BidAction) {
     setSending(true);
     clearOutcome();
     try {
       await action();
       setTyped(null);
-      setMessage(done);
-      onChanged();
+      setMessage(done === 'saved' ? 'Bid saved.' : 'Bid withdrawn.');
+      onChanged(done);
     } catch (error) {
       setFailure(toFailure(error));
     } finally {
@@ -66,7 +68,7 @@ export function BidCard({ match, creatorId, onChanged }: { match: Match; creator
     event.preventDefault();
     // Text that is not a whole number is sent as it is, for the server to reject.
     const body = { profileId: profile.profileId, amountEuros: amount ?? (text as unknown as number) } satisfies BidRequest;
-    void run(() => put(path, body), 'Bid saved.');
+    void run(() => put(path, body), 'saved');
   }
 
   const fieldErrors = Object.values(failure?.fields ?? {});
@@ -136,7 +138,7 @@ export function BidCard({ match, creatorId, onChanged }: { match: Match; creator
           {amount !== null && amount > 0 && <span>= {formatPer1000Views(amount, profile.averageViews)} per 1,000 views</span>}
           <Button type="submit" disabled={sending}>{bid ? 'Change bid' : 'Place bid'}</Button>
           {bid && (
-            <Button type="button" variant="outline" disabled={sending} onClick={() => run(() => remove(path), 'Bid withdrawn.')}>
+            <Button type="button" variant="outline" disabled={sending} onClick={() => run(() => remove(path), 'withdrawn')}>
               Withdraw bid
             </Button>
           )}

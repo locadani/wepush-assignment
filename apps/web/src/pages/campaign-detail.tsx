@@ -1,10 +1,11 @@
 import type { CampaignDetail } from '@wepush/api/contract';
 import { useParams } from 'react-router';
+import { CampaignBids } from '@/components/campaign-bids.tsx';
 import { CloseNow } from '@/components/close-now.tsx';
 import { Loaded } from '@/components/loaded.tsx';
 import { Facts, Panel } from '@/components/panel.tsx';
-import { Results } from '@/components/results.tsx';
 import { StateBadge } from '@/components/state-badge.tsx';
+import { Button } from '@/components/ui/button';
 import {
   CAMPAIGN_PLATFORM_NAMES,
   formatCents,
@@ -44,15 +45,21 @@ export function CampaignDetailPage() {
             </Facts>
             <p>
               <b>{campaign.bidCount} {campaign.bidCount === 1 ? 'bid' : 'bids'} received.</b>
-              {(campaign.state === 'open' || campaign.state === 'closing') && ' Details are shown after closing.'}
             </p>
-            {campaign.state === 'closing' && <p>The deadline has passed. Reload the page to see the results once the campaign is closed.</p>}
+            {campaign.state === 'closing' && (
+              <div className="flex flex-wrap items-center gap-3">
+                <p>The deadline has passed. Refresh to see the results once the campaign is closed.</p>
+                <Button variant="outline" onClick={reload}>Refresh</Button>
+              </div>
+            )}
             {campaign.state === 'closing_failed' && <p>Closing failed: there are no winners or losers.</p>}
             {campaign.state === 'open' && <CloseNow path={`${path}/close-now`} onClosed={reload} />}
           </Panel>
-          {campaign.results && (
-            <Results results={campaign.results} budgetEuros={campaign.budgetEuros} targetCpmCents={campaign.targetCpmCents} />
-          )}
+          <CampaignBids
+            bids={campaign.bids}
+            closed={campaign.state === 'closed'}
+            budgetEuros={campaign.budgetEuros}
+          />
         </>
       )}
     </Loaded>

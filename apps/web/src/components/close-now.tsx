@@ -36,7 +36,7 @@ export function CloseNow({ path, onClosed }: { path: string; onClosed: () => voi
     <div className="space-y-2">
       <AlertDialog>
         <AlertDialogTrigger asChild>
-          <Button variant="outline" disabled={sending}>Close now (debugging)</Button>
+          <Button variant="outline" disabled={sending}>Close now</Button>
         </AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogHeader>

@@ -1,8 +1,16 @@
 # Progress log (3 Dec 2026)
 
+## Resume here: PR 7, feedback after trying the app
+
+- Branch `pr7-feedback` (based on `pr6-readme-ci`), checked out in `.claude/worktrees/build`, committed and pushed as PR 7.
+- Done: DECISIONS.md points 124-129 and 132-135, with code, tests and documents. Type check and 108 tests pass.
+- Not checked in a browser by Claude; the author tried the app during the feedback.
+- To verify: DECISIONS.md 130, 131 and the assumptions under 132-135.
+- A test copy of the app may still be running: `docker compose -p pr7check down -v` removes it.
+
 ## State
 
-Everything planned is built. Six stacked pull requests are open and **none is merged**.
+Everything planned is built. Seven stacked pull requests are open (PR 7 is described above) and **none is merged**.
 
 | PR | Stage | Built by | Reviewed by |
 |---|---|---|---|
@@ -15,7 +23,7 @@ Everything planned is built. Six stacked pull requests are open and **none is me
 
 Final check, from a fresh clone of the last branch: `docker compose up --build` works, type check and 101 tests pass, CI is green.
 
-Each branch is based on the one before: merge in order, 1 to 6. If a branch is deleted after merging, check that the next pull request now targets `main`.
+Each branch is based on the one before: merge in order, 1 to 7. If a branch is deleted after merging, check that the next pull request now targets `main`.
 
 ## To do (you)
 

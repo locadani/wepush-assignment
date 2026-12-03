@@ -2,7 +2,7 @@
 
 Advertisers create campaigns, creators see the campaigns that match their TikTok or Instagram profiles, ranked, and bid on them. When the bidding deadline passes, a scheduled worker closes the campaign and picks the winning bids within the budget.
 
-There is no login: on the start page you pick who you are acting as.
+There is no login: on the start page you pick who you are acting as. Each row shows what helps to choose.
 
 The reasons behind every choice are in [DECISIONS.md](DECISIONS.md) (numbered points, cited here as "D12"). The API is described in [API.md](API.md) and the words used in [GLOSSARY.md](GLOSSARY.md).
 
@@ -19,7 +19,7 @@ Open <http://localhost:8080>. The first start creates the tables and loads made-
 - **Quick demo:** the worker checks for overdue campaigns every 60 seconds. For a demo, make it every 3 seconds:
   `CLOSING_INTERVAL_SECONDS=3 docker compose up --build`
 - **Reset the sample data:** `docker compose down -v` deletes the database volume; the next `docker compose up` loads the sample data again.
-- **Start empty:** `SEED_DATA=false docker compose up` (on an empty database). With no data there is nobody to act as, because there are no screens to create users.
+- **Start empty:** `SEED_DATA=false docker compose up` (on an empty database). Advertisers and creators can then be created from the start page.
 - **Stop:** `docker compose down` (data is kept) or `docker compose down -v` (data is deleted).
 
 ### Tests
@@ -39,12 +39,14 @@ GitHub Actions runs the same type checks and tests on every push ([ci.yml](.gith
 
 ## A short walkthrough
 
-1. Pick **Peak Nutrition**. "Summer protein launch" is already closed: the worker closed it on start. Open it to see the winners, the losers and the totals against the budget and target CPM.
-2. Go back with **switch** and pick **Davide**. "Morning workout shake" is matched. The suggested price is €500, capped at the budget (his uncapped price would be €1,200). Place a bid. (This campaign also closes by itself 10 minutes after the sample data was loaded.)
-3. Switch to **Peak Nutrition**, open "Morning workout shake" and click **Close now (debugging)**. This only moves the deadline to now; the worker then closes the campaign as usual. Reload after a few seconds (with the 3-second interval) to see the result.
-4. Switch to **Davide** and open **My bids** to see that the bid won.
+1. Pick **Peak Nutrition**. "Summer protein launch" is already closed: the worker closed it on start. Open it to see the winners, the losers and the totals against the budget and target CPM. An advertiser sees every bid on their campaigns, also before closing.
+2. Go back with **switch** and pick **Daniel**. "Morning workout shake" is matched; his profiles are on the left. The suggested price is €500, capped at the budget (his uncapped price would be €1,200). Place a bid. (This campaign also closes by itself 10 minutes after the sample data was loaded.)
+3. Switch to **Peak Nutrition**, open "Morning workout shake" and click **Close now**. This only moves the deadline to now; the worker then closes the campaign as usual. Click **Refresh** after a few seconds (with the 3-second interval) to see the result.
+4. Switch to **Daniel** and open **My bids** to see that the bid won.
 
-As a creator you can also change a bid (amount or profile), withdraw it, and filter the matched list by campaigns already bid on. As an advertiser you can create a campaign.
+As a creator you place a first bid on **Matched campaigns**; on **My bids** you can change an open bid (amount or profile) or withdraw it. As an advertiser you can create a campaign. On the start page you can also create a new advertiser, or a new creator with a TikTok profile, an Instagram profile or both; they cannot be edited or deleted.
+
+Profile links are stored as `example.com` addresses and are not shown. A database loaded before the sample names changed keeps the old ones until it is reset.
 
 ## How it is built
 
@@ -110,7 +112,7 @@ The best combination is found exactly, not by a greedy rule, with the Nemhauser-
 - **Retries:** a failed closing is undone and tried again on the next run. After 4 failed attempts the campaign becomes "closing failed": with the default interval that is about 3 minutes after the first attempt. There is no retry button: an administrator has to fix it in the database (D35, D37).
 - **No timeout:** the closing transaction has no time limit. If a bid transaction hung while holding the campaign row, closing would wait for it, and so would the rest of that run.
 - "Close now" is a debugging button only: it moves the deadline to now, so there is one way of closing. It would not be in production (D39).
-- Between the deadline and the closing, the campaign shows as "closing". Open pages do not update by themselves; reload to see changes.
+- Between the deadline and the closing, the campaign shows as "closing". Open pages do not update by themselves; reload (or click Refresh on a closing campaign) to see changes.
 
 ## Known limits
 
@@ -122,8 +124,9 @@ These are choices, not oversights. Each says how it could be expanded.
 - **Only views drive price and ranking.** Followers and engagement only filter. A score that also weighs engagement could be added (D76).
 - **Ranking ignores competition,** and the chance of winning is not estimated (D29, D76).
 - **Creators do not see other creators' offers,** only how many bids there are (D28).
+- **An advertiser sees the amounts before closing** and could use "close now" at a convenient moment. "Close now" is a debugging button only (D39, D124).
 - **Cross-posting is not priced:** a bid is for one video on one profile. Posting on a second profile could be an add-on, but it brings in discounts and more (D8).
-- **Profile numbers are made up** and fixed. Real numbers would come from the TikTok and Instagram APIs, which need app approval and each creator's permission; numbers typed in by creators could be inflated (D9, D76).
+- **Profile numbers are made up or typed in by the creator,** and fixed. Real numbers would come from the TikTok and Instagram APIs, which need app approval and each creator's permission; numbers typed in by creators could be inflated (D9, D76).
 - **Views are not verified;** the agreed price is paid (D11). See production.
 - **A bid can be withdrawn at the last second,** and no history of bids is kept (D57).
 - **No login,** so one person can act as several creators (D76).

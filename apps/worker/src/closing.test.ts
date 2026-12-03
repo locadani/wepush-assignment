@@ -120,9 +120,9 @@ test('the sample campaign past its deadline is closed with the expected winners'
     .where(eq(bids.campaignId, summer.id))
     .orderBy(asc(creators.name));
   expect(rows).toEqual([
-    { name: 'Anna', amountEuros: 480, result: 'won' },
-    { name: 'Davide', amountEuros: 700, result: 'won' },
-    { name: 'Sara', amountEuros: 200, result: 'lost' },
+    { name: 'Daniel', amountEuros: 700, result: 'won' },
+    { name: 'Emma', amountEuros: 480, result: 'won' },
+    { name: 'Sophie', amountEuros: 200, result: 'lost' },
   ]);
   const otherResults = await db.select({ result: bids.result }).from(bids).where(sql`${bids.campaignId} <> ${summer.id}`);
   expect(otherResults.every((b) => b.result === null)).toBe(true);
