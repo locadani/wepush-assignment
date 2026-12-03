@@ -1,0 +1,64 @@
+x-app: &app
+  build: .
+  image: wepush-app
+
+x-database-url: &database-url postgres://postgres:postgres@db:5432/wepush
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: wepush
+    # Reachable from this computer only, for the tests.
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "wepush"]
+      interval: 2s
+      retries: 30
+
+  # Creates the tables and loads the sample data, then exits.
+  migrate:
+    <<: *app
+    command: ["node", "packages/db/src/migrate.ts"]
+    environment:
+      DATABASE_URL: *database-url
+      SEED_DATA: ${SEED_DATA:-true}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    command: ["node", "apps/api/src/server.ts"]
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    <<: *app
+    command: ["node", "apps/worker/src/worker.ts"]
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    <<: *app
+    working_dir: /app/apps/web
+    command: ["/app/node_modules/.bin/vite", "preview", "--host"]
+    environment:
+      API_URL: http://api:3000
+    ports:
+      - "8080:8080"
+    depends_on:
+      - api
+
+volumes:
+  db-data:

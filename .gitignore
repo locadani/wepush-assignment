@@ -2,3 +2,5 @@ Takehome assignment.docx
 .DS_Store
 .~lock.*#
 Takehome assignment.docx
+node_modules
+dist

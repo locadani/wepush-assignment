@@ -1,0 +1,6 @@
+{
+  "name": "@wepush/worker",
+  "private": true,
+  "type": "module",
+  "scripts": { "typecheck": "tsc -p tsconfig.json", "start": "node src/worker.ts" }
+}
