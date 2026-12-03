@@ -1,5 +1,5 @@
 // The database design of decisions 63, 64, 67-69 and 71.
-import { CAMPAIGN_PLATFORMS, GENRES, PLATFORMS } from '@wepush/core';
+import { CAMPAIGN_PLATFORMS, GENRES, MAX_TITLE_LENGTH, PLATFORMS } from '@wepush/core';
 import { sql } from 'drizzle-orm';
 import {
   check,
@@ -75,6 +75,7 @@ export const campaigns = pgTable(
     failedAttempts: integer('failed_attempts').notNull().default(0),
   },
   (t) => [
+    check('campaigns_title_check', sql`char_length(${t.title}) <= ${sql.raw(String(MAX_TITLE_LENGTH))}`),
     check('campaigns_description_check', sql`char_length(${t.description}) <= 500`),
     check('campaigns_budget_euros_check', sql`${t.budgetEuros} >= 1`),
     check('campaigns_target_cpm_cents_check', sql`${t.targetCpmCents} > 0`),

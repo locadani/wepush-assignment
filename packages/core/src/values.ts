@@ -7,3 +7,6 @@ export type CampaignPlatform = (typeof CAMPAIGN_PLATFORMS)[number];
 // To add a genre, extend this list and generate a migration (decision 69).
 export const GENRES = ['fitness', 'beauty', 'food', 'tech', 'travel'] as const;
 export type Genre = (typeof GENRES)[number];
+
+// The longest campaign title, checked by the API, the database and the form (decision 109).
+export const MAX_TITLE_LENGTH = 100;

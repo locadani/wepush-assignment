@@ -145,7 +145,7 @@ describe('creating a campaign', () => {
     ]);
     expect(response.json().error.fields.biddingDeadline).toBe('Must be in the future');
     for (const change of [
-      { biddingDeadline: 'tomorrow' }, { budgetEuros: '1000' }, { minEngagementRate: 101 }, { budgetEuros: 2 ** 31 },
+      { biddingDeadline: 'tomorrow' }, { budgetEuros: '1000' }, { title: 'x'.repeat(101) }, { minEngagementRate: 101 }, { budgetEuros: 2 ** 31 },
     ]) {
       expect((await create({ ...valid, ...change })).statusCode).toBe(400);
     }

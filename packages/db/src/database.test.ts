@@ -129,6 +129,7 @@ describe('the database rejects', () => {
     ['negative minimum followers', () => addCampaign({ minFollowers: -1 }), 'campaigns_min_followers_check'],
     ['a negative minimum engagement rate', () => addCampaign({ minEngagementRate: -0.01 }), 'campaigns_min_engagement_rate_check'],
     ['negative failed attempts', () => addCampaign({ failedAttempts: -1 }), 'campaigns_failed_attempts_check'],
+    ['a title over 100 characters', () => addCampaign({ title: 'a'.repeat(101) }), 'campaigns_title_check'],
     ['a description over 500 characters', () => addCampaign({ description: 'a'.repeat(501) }), 'campaigns_description_check'],
     ['an unknown genre', () => addCampaign({ genre: 'cars' }), 'invalid input value for enum genre'],
     ['a missing title', () => addCampaign({ title: null }), 'null value in column "title"'],
