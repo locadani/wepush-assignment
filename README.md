@@ -22,6 +22,27 @@ Open <http://localhost:8080>. The first start creates the tables and loads made-
 - **Start empty:** `SEED_DATA=false docker compose up` (on an empty database). Advertisers and creators can then be created from the start page.
 - **Stop:** `docker compose down` (data is kept) or `docker compose down -v` (data is deleted).
 
+### Delete containers, data and images
+
+Run these in the project folder, the same one you ran `docker compose up` from.
+
+| To remove | Command |
+|---|---|
+| Containers (data and images are kept) | `docker compose down` |
+| Containers and data | `docker compose down --volumes` |
+| Containers, data and images | `docker compose down --volumes --rmi all` |
+
+The last command removes the app's image (`wepush-app`) and the database image (`postgres:18-alpine`). Docker keeps an image that another container still uses.
+
+Building the app can also leave behind the Node base image and the build cache:
+
+```sh
+docker image rm node:26-alpine   # "No such image" means there is nothing to remove
+docker builder prune             # removes the unused build cache of all projects, not only this one
+```
+
+To check what is left: `docker ps -a`, `docker volume ls` and `docker image ls`.
+
 ### Tests
 
 The tests need Node 24 or later (checked with Node 26) and a real PostgreSQL. They use the database container, which is published on `127.0.0.1:5433`:
