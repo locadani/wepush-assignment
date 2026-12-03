@@ -7,8 +7,8 @@
 //   Elena on "Weekend city breaks" (525 -> 300), Marco on "Quick dinner kits" (570 -> 400).
 // - "Summer protein launch" (closed by the worker on its first run): Davide (700 for 150,000
 //   views) and Anna (480 for 40,000 views) win with 1,180 of 1,200 euros. Anna asks 12 euros
-//   per 1,000 views, above the target of 10; together they are at 6.21. Sara loses, because
-//   all three bids (1,380) exceed the budget.
+//   per 1,000 views, above the target of 10; together they are at 6.2105, shown as 6.22
+//   (rounded up, decision 93). Sara loses, because all three bids (1,380) exceed the budget.
 import { count } from 'drizzle-orm';
 import type { Db } from './client.ts';
 import { advertisers, bids, campaigns, creators, socialMedia } from './schema.ts';
