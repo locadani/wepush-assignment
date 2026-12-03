@@ -8,7 +8,7 @@
     "build": "vite build",
     "start": "vite preview"
   },
-  "dependencies": { "react": "^19.3.1", "react-dom": "^19.3.1" },
+  "dependencies": { "@wepush/api": "*", "@wepush/core": "*", "react": "^19.3.1", "react-dom": "^19.3.1" },
   "devDependencies": {
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

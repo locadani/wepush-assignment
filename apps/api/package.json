@@ -2,6 +2,7 @@
   "name": "@wepush/api",
   "private": true,
   "type": "module",
+  "exports": { "./contract": "./src/contract.ts" },
   "scripts": { "typecheck": "tsc -p tsconfig.json", "start": "node src/server.ts" },
-  "dependencies": { "fastify": "^5.12.8" }
+  "dependencies": { "@wepush/core": "*", "@wepush/db": "*", "drizzle-orm": "^0.45.4", "fastify": "^5.12.8" }
 }
