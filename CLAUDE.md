@@ -7,3 +7,4 @@ Keep the project simple, don't add not requested features, structured, easy to u
 
 Open questions are tracked in OPEN_QUESTIONS.md. Decisions are stored in DECISIONS.md.
 The domain terminology is in GLOSSARY.md.
+Development practices are in PRACTICES.md.
