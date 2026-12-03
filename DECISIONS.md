@@ -238,3 +238,4 @@ In short: a bid locks the campaign row; closing claims it. So a bid is either co
 136. Agreed by the author. The bid card also blocks a bid above the budget, before sending: an error under the field as soon as the amount is above it, and "Place bid" / "Change bid" disabled. A bid equal to the budget is allowed (point 24). The target CPM warning is hidden meanwhile; "Withdraw bid" stays enabled. The server's check stays.
 137. Agreed by the author. The README also says how to delete the app's containers, data and images.
      - Assumption (to verify): it also covers the Node base image and the build cache, which `docker compose down` leaves behind.
+138. Agreed by the author. The README has no "A short walkthrough" section.

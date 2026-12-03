@@ -58,17 +58,6 @@ Each test file that uses the database creates its own temporary database and dro
 
 GitHub Actions runs the same type checks and tests on every push ([ci.yml](.github/workflows/ci.yml)).
 
-## A short walkthrough
-
-1. Pick **Peak Nutrition**. "Summer protein launch" is already closed: the worker closed it on start. Open it to see the winners, the losers and the totals against the budget and target CPM. An advertiser sees every bid on their campaigns, also before closing.
-2. Go back with **switch** and pick **Daniel**. "Morning workout shake" is matched; his profiles are on the left. The suggested price is €500, capped at the budget (his uncapped price would be €1,200). Place a bid. (This campaign also closes by itself 10 minutes after the sample data was loaded.)
-3. Switch to **Peak Nutrition**, open "Morning workout shake" and click **Close now**. This only moves the deadline to now; the worker then closes the campaign as usual. Click **Refresh** after a few seconds (with the 3-second interval) to see the result.
-4. Switch to **Daniel** and open **My bids** to see that the bid won.
-
-As a creator you place a first bid on **Matched campaigns**; on **My bids** you can change an open bid (amount or profile) or withdraw it. As an advertiser you can create a campaign. On the start page you can also create a new advertiser, or a new creator with a TikTok profile, an Instagram profile or both; they cannot be edited or deleted.
-
-Profile links are stored as `example.com` addresses and are not shown. A database loaded before the sample names changed keeps the old ones until it is reset.
-
 ## How it is built
 
 | Part | What it does |
