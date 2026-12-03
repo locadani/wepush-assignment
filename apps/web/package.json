@@ -8,7 +8,19 @@
     "build": "vite build",
     "start": "vite preview"
   },
-  "dependencies": { "@wepush/api": "*", "@wepush/core": "*", "react": "^19.3.1", "react-dom": "^19.3.1" },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@wepush/api": "*",
+    "@wepush/core": "*",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
+    "lucide-react": "^1.87.0",
+    "radix-ui": "^1.8.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.3",
+    "tailwindcss": "^4.3.5"
+  },
   "devDependencies": {
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

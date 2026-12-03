@@ -164,3 +164,13 @@ Chosen while building the closing job, for the author to review. The code shared
 113. Assumption (to verify): order of checks. Placing or changing a bid: input, creator, campaign (404), campaign takes bids (409), budget (`above_budget`), profile (`profile_not_matching`). Withdrawing: creator, campaign (404), campaign takes bids (409), bid exists (404). "Close now": unknown campaign or another advertiser's is 404; any other campaign that is not `open` before its deadline is 409 `bidding_closed`, `closing_failed` included.
 114. Assumption (to verify): in the results of a closed campaign, "then by amount" (API.md) means lowest amount first.
 115. Assumption (to verify): placing and changing a bid is one `insert ... on conflict (campaign_id, creator_id) do update`, so two requests at once by the same creator both succeed and leave one bid, with the values of the one that saved last.
+
+### Screens
+
+116. Assumption (to verify): addresses are `/`, `/advertisers/:id/campaigns` (`/new`, `/:campaignId`) and `/creators/:id/matches` and `/bids`, so the acting user is part of the address and a reload keeps it.
+117. Assumption (to verify): the bid field is filled in with the bid's amount, or with the suggested price when there is no bid, and follows the selected profile until the creator types. It is left empty for "below €1" (decision 55). The profile selector is always shown, and disabled when only one profile matches.
+118. Assumption (to verify): after placing, changing or withdrawing a bid the matched list is loaded again and the card says "Bid saved." or "Bid withdrawn.". Withdrawing asks for no confirmation. A failed action shows the server's message and does not reload.
+119. Assumption (to verify): the forms do no checks of their own. Text that cannot be turned into a number is sent as typed, so that the server rejects it with its message next to the field. Number fields take digits with a dot for decimals, no comma or thousands separator.
+120. Assumption (to verify): numbers and dates are shown in British English format (`€1,000`, `5 Dec 2026, 18:00`). Prices per 1,000 views, the target CPM included, always have two decimals. The campaign platform `both` is shown as "TikTok or Instagram".
+121. Assumption (to verify): shadcn components are copied into `apps/web/src/components/ui` by its command line tool (settings in `apps/web/components.json`), which brings the libraries `radix-ui`, `class-variance-authority`, `cn` and `lucide-react`. The dialog has no animation.
+
