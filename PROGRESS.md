@@ -3,7 +3,7 @@
 ## Resume here: PR 7, feedback after trying the app
 
 - Branch `pr7-feedback` (based on `pr6-readme-ci`), checked out in `.claude/worktrees/build`, committed and pushed as PR 7.
-- Done: DECISIONS.md points 124-129 and 132-135, with code, tests and documents. Type check and 108 tests pass.
+- Done: DECISIONS.md points 124-129, 132-135 and 136, with code, tests and documents. Type check and 108 tests pass.
 - Not checked in a browser by Claude; the author tried the app during the feedback.
 - To verify: DECISIONS.md 130, 131 and the assumptions under 132-135.
 - A test copy of the app may still be running: `docker compose -p pr7check down -v` removes it.

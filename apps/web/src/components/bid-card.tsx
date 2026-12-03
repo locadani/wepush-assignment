@@ -41,6 +41,8 @@ export function BidCard({ match, creatorId, onChanged }: { match: Match; creator
   const text = typed ?? (bid ? String(bid.amountEuros) : suggested);
   const amount = parseWholeNumber(text);
   const path = `/api/creators/${creatorId}/campaigns/${match.campaignId}/bid`;
+  // The server rejects it too; this only says so before sending (decision 136).
+  const overBudget = amount !== null && isAboveBudget(amount, budgetEuros);
   const id = (name: string) => `${name}-${match.campaignId}`;
 
   /** The outcome of the last action no longer applies once the creator changes something. */
@@ -66,6 +68,7 @@ export function BidCard({ match, creatorId, onChanged }: { match: Match; creator
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    if (overBudget) return;
     // Text that is not a whole number is sent as it is, for the server to reject.
     const body = { profileId: profile.profileId, amountEuros: amount ?? (text as unknown as number) } satisfies BidRequest;
     void run(() => put(path, body), 'saved');
@@ -130,22 +133,24 @@ export function BidCard({ match, creatorId, onChanged }: { match: Match; creator
             className="w-32"
             inputMode="numeric"
             value={text}
+            aria-invalid={overBudget}
             onChange={(event) => {
               setTyped(event.target.value);
               clearOutcome();
             }}
           />
           {amount !== null && amount > 0 && <span>= {formatPer1000Views(amount, profile.averageViews)} per 1,000 views</span>}
-          <Button type="submit" disabled={sending}>{bid ? 'Change bid' : 'Place bid'}</Button>
+          <Button type="submit" disabled={sending || overBudget}>{bid ? 'Change bid' : 'Place bid'}</Button>
           {bid && (
             <Button type="button" variant="outline" disabled={sending} onClick={() => run(() => remove(path), 'withdrawn')}>
               Withdraw bid
             </Button>
           )}
         </div>
+        {overBudget && <FieldError message={`Your bid is above the ${formatEuros(budgetEuros)} budget.`} />}
         {fieldErrors.map((error) => <FieldError key={error} message={error} />)}
       </form>
-      {amount !== null && amount > 0 && isAboveTargetCpm(amount, profile.averageViews, targetCpmCents) && (
+      {!overBudget && amount !== null && amount > 0 && isAboveTargetCpm(amount, profile.averageViews, targetCpmCents) && (
         <Notice>Your price per 1,000 views is above the target, so you can win only if other bids bring the average down.</Notice>
       )}
       {failure && <ErrorMessage message={failure.message} />}
