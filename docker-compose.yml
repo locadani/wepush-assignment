@@ -45,6 +45,8 @@ services:
     command: ["node", "apps/worker/src/worker.ts"]
     environment:
       DATABASE_URL: *database-url
+      # Seconds between closing runs (decision 31).
+      CLOSING_INTERVAL_SECONDS: ${CLOSING_INTERVAL_SECONDS:-60}
     depends_on:
       migrate:
         condition: service_completed_successfully

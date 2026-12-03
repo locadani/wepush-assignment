@@ -1,29 +1,21 @@
 // Runs against a real PostgreSQL, in a temporary database that is dropped afterwards.
 import { findMatches, isAboveBudget, isAboveTargetCpm, matches, resultTotals, selectWinners } from '@wepush/core';
-import { count, sql } from 'drizzle-orm';
+import { count } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { createDb, type Db } from './client.ts';
+import type { Db } from './client.ts';
 import { advertisers, bids, campaigns, creators, socialMedia } from './schema.ts';
 import { setupDatabase } from './setup.ts';
+import { createTestDatabase } from './testing.ts';
 
-const serverUrl = process.env.DATABASE_URL ?? 'postgres://postgres:postgres@127.0.0.1:5433/postgres';
-const testName = `wepush_test_${process.pid}`;
-
-let server: Db;
 let db: Db;
+let drop: () => Promise<void>;
 
 beforeAll(async () => {
-  server = createDb(serverUrl);
-  await server.execute(sql.raw(`create database ${testName}`));
-  const url = new URL(serverUrl);
-  url.pathname = `/${testName}`;
-  db = createDb(url.toString());
+  ({ db, drop } = await createTestDatabase());
 });
 
 afterAll(async () => {
-  await db?.$client.end();
-  await server.execute(sql.raw(`drop database if exists ${testName} with (force)`));
-  await server.$client.end();
+  await drop?.();
 });
 
 async function rowCounts() {
