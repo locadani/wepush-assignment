@@ -100,6 +100,7 @@ This is a take-home assignment for a job interview. Employees of the company mus
 75. A one-time `migrate` step in Docker Compose sets up the database before the API and worker start. Assumption: it also loads the sample data when `SEED_DATA` is true (point 43).
 76. The README also lists these limits, each with how it could be expanded: creators are paid their own bid, so they have a reason to ask more than their cost; only views drive price and ranking, while followers and engagement only filter; ranking ignores competition; profile numbers are made up and real self-reported ones could be inflated; there is no login, so one person can act as several creators; nothing happens after winning (acceptance, delivery, payment); one genre per profile and campaign, one currency; the worker closes campaigns one at a time; a short outage can use up all closing attempts; production needs managed PostgreSQL, backups, logs, health checks and pagination. It also says how to reset the sample data.
 77. The development practices are in [PRACTICES.md](PRACTICES.md).
+78. The assignment file (`Takehome assignment.docx`) is no longer tracked by git and is ignored; it stays on the author's disk. The history is not rewritten, so it can still be downloaded from earlier commits.
 
 ## Not implemented
 
