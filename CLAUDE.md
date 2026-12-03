@@ -3,3 +3,7 @@ I don't want any code before all is agreed upon. In the root of the project, I w
 Don't make any assumption without telling me and without writing it in the decisions md.
 Keep the project simple, don't add not requested features, structured, easy to understand, and easy to run.
 
+
+
+Open questions are tracked in OPEN_QUESTIONS.md. Decisions are stored in DECISIONS.md.
+The domain terminology is in GLOSSARY.md.

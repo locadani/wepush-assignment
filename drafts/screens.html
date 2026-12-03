@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draft screens</title>
+<style>
+  body { margin: 0; padding: 24px; background: #e9ecef; color: #212529; font: 14px/1.5 system-ui, sans-serif; }
+  main { max-width: 860px; margin: auto; }
+  h2 { margin: 40px 0 8px; font-size: 16px; }
+  .screen { background: #f8f9fa; border: 1px solid #ced4da; border-radius: 8px; overflow: hidden; }
+  header { display: flex; gap: 20px; padding: 10px 20px; background: #fff; border-bottom: 1px solid #dee2e6; }
+  header .who { margin-left: auto; }
+  header b { color: #1c64d9; }
+  .body { padding: 20px; }
+  .card { background: #fff; border: 1px solid #dee2e6; border-radius: 8px; padding: 16px; margin-bottom: 14px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: center; }
+  .between { justify-content: space-between; }
+  h3 { margin: 0 0 8px; font-size: 15px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #dee2e6; }
+  .btn { display: inline-block; padding: 6px 14px; border-radius: 6px; background: #1c64d9; color: #fff; border: 1px solid #1c64d9; }
+  .btn.alt { background: #fff; color: #1c64d9; }
+  .input { display: inline-block; min-width: 110px; padding: 5px 10px; border: 1px solid #adb5bd; border-radius: 6px; background: #fff; }
+  .muted { color: #5c636a; }
+  .warn { background: #fff4d6; border-left: 4px solid #e0a100; padding: 8px 12px; margin: 10px 0; }
+  .badge { display: inline-block; padding: 1px 9px; border-radius: 10px; font-size: 12px; font-weight: 600; background: #e7ecf3; }
+  .open { background: #dbe8ff; color: #134a9e; }
+  .won { background: #d8f0dd; color: #17632b; }
+  .closing { background: #fff0c2; color: #735300; }
+  .failed { background: #fbdcdc; color: #8f1d1d; }
+  .form { display: grid; grid-template-columns: 220px 1fr; gap: 10px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Draft screens</h1>
+<p class="muted">Static draft, not agreed and not part of the app. All data is made up. Buttons and fields do nothing.</p>
+
+<h2>1. Start</h2>
+<div class="screen"><div class="body row">
+  <div class="card"><h3>Act as an advertiser</h3><p><span class="btn alt">Peak Nutrition</span></p><span class="btn alt">Wander Co</span></div>
+  <div class="card"><h3>Act as a creator</h3><p><span class="btn alt">Anna</span> <span class="btn alt">Marco</span></p><span class="btn alt">Sara</span> <span class="btn alt">Luca</span></div>
+</div></div>
+
+<h2>2. Advertiser: campaigns</h2>
+<div class="screen">
+  <header><b>Campaigns</b><span class="who">Acting as Peak Nutrition · switch</span></header>
+  <div class="body">
+    <p><span class="btn">New campaign</span></p>
+    <table>
+      <tr><th>Title</th><th>Status</th><th>Deadline</th><th>Budget</th><th>Bids</th></tr>
+      <tr><td>Summer protein launch</td><td><span class="badge open">Open</span></td><td>5 Dec, 18:00</td><td>€1,000</td><td>4</td></tr>
+      <tr><td>Morning routine</td><td><span class="badge closing">Closing</span></td><td>3 Dec, 12:00</td><td>€600</td><td>2</td></tr>
+      <tr><td>Gym essentials</td><td><span class="badge">Closed</span></td><td>1 Dec, 18:00</td><td>€1,000</td><td>3</td></tr>
+      <tr><td>Recovery week</td><td><span class="badge failed">Closing failed</span></td><td>30 Nov, 18:00</td><td>€400</td><td>1</td></tr>
+    </table>
+  </div>
+</div>
+
+<h2>3. Advertiser: new campaign</h2>
+<div class="screen">
+  <header><b>Campaigns</b><span class="who">Acting as Peak Nutrition · switch</span></header>
+  <div class="body card form">
+    <label>Title</label><span class="input">Summer protein launch</span>
+    <label>Budget (€)</label><span class="input">1000</span>
+    <label>Target CPM (€ per 1,000 views)</label><span class="input">10</span>
+    <label>Bidding deadline</label><span class="input">5 Dec 2026, 18:00</span>
+    <label>Platform</label><span class="input">TikTok ▾</span>
+    <label>Genre</label><span class="input">Fitness ▾</span>
+    <label>Minimum followers</label><span class="input">10000</span>
+    <label>Minimum engagement rate (%, optional)</label><span class="input">&nbsp;</span>
+    <span></span><span><span class="btn">Create campaign</span></span>
+  </div>
+</div>
+
+<h2>4a. Advertiser: campaign before the deadline</h2>
+<div class="screen">
+  <header><b>Campaigns</b><span class="who">Acting as Peak Nutrition · switch</span></header>
+  <div class="body">
+    <div class="card">
+      <h3>Summer protein launch <span class="badge open">Open</span></h3>
+      <div class="row"><span>Budget €1,000</span><span>Target CPM €10</span><span>Closes 5 Dec, 18:00</span></div>
+      <div class="row muted"><span>TikTok</span><span>Fitness</span><span>At least 10,000 followers</span></div>
+      <p><b>4 bids received.</b> Details are shown after closing.</p>
+      <span class="btn alt">Close now (debugging)</span>
+    </div>
+    <div class="warn">Confirmation after clicking: "This moves the deadline to now. Bidding ends immediately." [Cancel] [Confirm]</div>
+  </div>
+</div>
+
+<h2>4b. Advertiser: closed campaign</h2>
+<div class="screen">
+  <header><b>Campaigns</b><span class="who">Acting as Peak Nutrition · switch</span></header>
+  <div class="body">
+    <h3>Gym essentials <span class="badge">Closed</span></h3>
+    <div class="card row"><span>Spent <b>€920</b> of €1,000</span><span><b>105,000</b> expected views</span><span><b>€8.76</b> per 1,000 views (target €10)</span></div>
+    <table>
+      <tr><th>Creator</th><th>Profile</th><th>Amount</th><th>Expected views</th><th>Per 1,000</th><th>Result</th></tr>
+      <tr><td>Anna</td><td>@anna.fit</td><td>€480</td><td>40,000</td><td>€12.00</td><td><span class="badge won">Won</span></td></tr>
+      <tr><td>Marco</td><td>@marcolifts</td><td>€440</td><td>65,000</td><td>€6.77</td><td><span class="badge won">Won</span></td></tr>
+      <tr><td>Sara</td><td>@sara.moves</td><td>€500</td><td>30,000</td><td>€16.67</td><td><span class="badge">Lost</span></td></tr>
+    </table>
+  </div>
+</div>
+
+<h2>5. Creator: matched campaigns</h2>
+<div class="screen">
+  <header><b>Matched campaigns</b><span>My bids</span><span class="who">Acting as Anna · switch</span></header>
+  <div class="body">
+    <p><span class="btn">All</span> <span class="btn alt">Bid on</span> <span class="btn alt">Not bid on</span></p>
+
+    <div class="card">
+      <div class="row between"><h3>Creator challenge</h3><span>Closes 8 Dec, 18:00</span></div>
+      <div class="row muted"><span>Instagram · @anna.eats · food</span><span>1 bid</span></div>
+      <div class="row"><span>Budget <b>€1,000</b></span><span>Target CPM <b>€10</b></span><span>Your average views <b>150,000</b></span></div>
+      <p>Suggested price <b>€1,000</b></p>
+      <div class="warn">Capped at the budget: your views at the target CPM would be €1,500, which is €500 more than the €1,000 budget.</div>
+      <div class="row"><span>Your bid (€) <span class="input">1000</span></span><span>= €6.67 per 1,000 views</span><span class="btn">Place bid</span></div>
+      <p class="muted">The advertiser gets the most views possible within the budget and an average of €10 per 1,000 views. Asking less improves your chances.</p>
+    </div>
+
+    <div class="card" style="border-left: 4px solid #1c64d9">
+      <div class="row between"><h3>Summer protein launch <span class="badge open">You bid €480</span></h3><span>Closes 5 Dec, 18:00</span></div>
+      <div class="row muted"><span>TikTok · @anna.fit · fitness</span><span>4 bids</span></div>
+      <div class="row"><span>Budget <b>€1,000</b></span><span>Target CPM <b>€10</b></span><span>Your average views <b>40,000</b></span></div>
+      <p>Suggested price <b>€400</b></p>
+      <div class="row"><span>Your bid (€) <span class="input">480</span></span><span>= €12.00 per 1,000 views</span><span class="btn">Change bid</span></div>
+      <div class="warn">Your price per 1,000 views is above the target, so you can win only if other bids bring the average down.</div>
+      <p class="muted">The advertiser gets the most views possible within the budget and an average of €10 per 1,000 views. Asking less improves your chances.</p>
+    </div>
+  </div>
+</div>
+
+<h2>6. Creator: My bids</h2>
+<div class="screen">
+  <header><span>Matched campaigns</span><b>My bids</b><span class="who">Acting as Anna · switch</span></header>
+  <div class="body">
+    <table>
+      <tr><th>Campaign</th><th>Profile</th><th>Amount</th><th>State</th></tr>
+      <tr><td>Summer protein launch</td><td>@anna.fit</td><td>€480</td><td><span class="badge open">Open</span></td></tr>
+      <tr><td>Morning routine</td><td>@anna.fit</td><td>€350</td><td><span class="badge closing">Closing</span></td></tr>
+      <tr><td>Gym essentials</td><td>@anna.fit</td><td>€480</td><td><span class="badge won">Won</span></td></tr>
+      <tr><td>Weekend recipes</td><td>@anna.eats</td><td>€900</td><td><span class="badge">Lost</span></td></tr>
+      <tr><td>Recovery week</td><td>@anna.fit</td><td>€300</td><td><span class="badge failed">Closing failed</span></td></tr>
+    </table>
+  </div>
+</div>
+</main>
+</body>
+</html>

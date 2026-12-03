@@ -1,0 +1,62 @@
+# Decisions
+
+Pending items are in [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).
+
+## Context
+
+This is a take-home assignment for a job interview. Employees of the company must be able to run and test it themselves to assess the author's skills.
+
+## Agreed (2-3 Dec 2026)
+
+1. A campaign can have several winners, picked within its budget. The result is a status on each bid, not a single `assignedCreator` on the campaign.
+2. Social media profile fields: `socialMedia(id, handle, followers, engagementRate, genre, platform, profileLink, creatorId, averageViews)`. `creatorId` is the creator who owns the profile; `handle` is the account's username on the platform (e.g. @anna.fit); `platform` is TikTok or Instagram; `profileLink` is the URL of the profile. `averageViews` is the number of views on a typical recent video (an absolute number, not a ratio to followers), used as the expected views for pricing.
+3. Campaign parameters. Requirements: budget (the most the advertiser pays in total), bidding deadline, platform (TikTok, Instagram or both), genre, minimum followers, minimum engagement rate (optional). Commercial goal: target CPM (the maximum the advertiser pays per 1,000 expected views, counted on the winners together, see point 25), the only commercial goal the advertiser enters.
+4. Terminology is defined in [GLOSSARY.md](GLOSSARY.md). A bid amount is one total for the work, not a price per 1,000 views.
+5. A creator bids one total price, so the cost is known at closing. Known limit, to be stated in the README: the advertiser carries the risk of a video doing badly. This is reduced by judging bids on past views (`averageViews`), not on price alone; see points 24 and 25. Paying partly on verified views is left for production and is not built.
+6. Time limit: 24 hours from when the assignment was opened (2 Dec 2026 22:30, from Notes.odt), so the project is finished by 3 Dec 2026 22:30.
+7. A bid is made by a creator for one video on one chosen profile. A creator can have several profiles but makes at most one bid per campaign. The bid stores the profile; the creator is found through `creatorId`. Reason: the advertiser pays for a video, and the creator is expected to compete with their strongest profile.
+8. Cross-posting is not priced or counted, to be stated in the README. Posting the same video on a second profile could be an add-on, but it would bring in things like discounts, which are out of scope.
+9. Profile numbers (followers, average views, engagement rate) are made-up sample data. No TikTok or Instagram API is used, because it needs app approval and each creator's permission. The numbers are fixed: there is no refresh.
+10. Engagement rate = (likes + comments + shares) / views, averaged over recent videos.
+11. Actual views are not verified and nothing is built for it; the agreed price is paid. The README explains how verification would work in production.
+12. Recent videos are not stored. `engagementRate` and `averageViews` are fixed sample values on the profile; the app does not compute them. The formula in point 10 only describes what the engagement rate means.
+13. The campaign shows how many bids it has received, so a creator can see that it is hot.
+14. For now, a campaign that matches two of a creator's profiles is listed once for each profile. To revisit when testing the app. The limit of one bid per creator per campaign (point 7) still applies.
+15. Campaigns the creator has already bid on stay in the matched list, marked differently, so that the creator can change the bid.
+16. A bid can be placed or changed only before the deadline. After it, bids are rejected and the campaign leaves the matched list, even if the closing job has not run yet. Implementation note: the transaction that saves a bid locks the campaign row (`FOR SHARE`) and then checks the status and deadline, so the closing job waits for that bid, or the bid is rejected. A test covers this.
+17. When changing a bid, the creator can change the amount and the profile. It stays one bid. On the other profile's row, the app shows which profile the bid was made with.
+18. Matching: a profile matches a campaign if the deadline has not passed, the platform and genre fit, the minimum followers is met and, if set, the minimum engagement rate is met.
+19. Ranking: highest possible earnings first (`averageViews` / 1000 * target CPM, never more than the budget); ties go to the earlier deadline.
+20. Each profile and each campaign has exactly one genre, from a fixed list: fitness, beauty, food, tech, travel.
+21. The creator can filter the matched list by campaigns already bid on and not yet bid on. Assumption: the filter has three choices (all, bid on, not bid on), and all is the default.
+22. Suggested price = `averageViews` / 1000 * target CPM, never more than the budget. It is only a suggestion; the creator can bid a different amount, within the limits in point 24.
+23. When the suggested price is capped, the creator is clearly shown the difference. Assumption: this means showing the uncapped price, the capped price (the budget) and the amount between them.
+24. A bid above the budget is rejected when placed or changed; a bid equal to the budget is allowed. A bid above the target CPM is accepted, and the creator is warned with the reason: their price per 1,000 views is above the target, so they can win only if other bids bring the average down.
+25. Winners are the combination of bids with the most total expected views (`averageViews`) such that the winners together stay within the budget and the target CPM (total amount / total expected views * 1000). One winner may be above the target CPM if the others balance it. Each winner is paid their own bid. If no combination meets both limits, there are no winners.
+26. After closing, the advertiser sees all bids, winning and losing, with amount, expected views, price per 1,000 views and result. This is view only: the advertiser cannot accept a losing bid.
+27. All money is in euros.
+28. For now, creators do not see other creators' offers; they see only how many bids there are. To state in the README.
+29. For each matched campaign the creator sees: budget, target CPM, their profile's average views, suggested price, their own price per 1,000 views (updated as they type), the warning of point 24 when above the target, the number of bids and the deadline. One sentence explains how winners are picked: "The advertiser gets the most views possible within the budget and an average of €X per 1,000 views. Asking less improves your chances." (X is the target CPM.) The chance of winning is not estimated; state this in the README.
+30. Tie-break between combinations, in order: most expected views, then lowest total cost, then fewest creators, then earliest complete (the combination whose latest bid is earliest). Group size never beats views or cost. Fewer creators are preferred because interaction and verification are easier to track. Assumption: changing a bid gives it a new time.
+31. The closing job runs every minute and closes campaigns whose deadline has passed. The interval is set by an environment variable, so it can be changed easily. Assumption: if the variable is not set, the interval is one minute.
+32. Each campaign is closed only once; running the job again changes nothing. A campaign has a stored status: `open`, `failed_1`, `failed_2`, `failed_3`, `gave_up` or `closed` (failures: point 35). The job claims a campaign by setting it to `closed` only if its status is `open` or `failed_1` to `failed_3`, in one database operation; it picks winners only if that changed the row. The claim is part of the same transaction as the results (point 34). Assumption: the data is kept in a standard SQL database (PostgreSQL, point 44).
+33. Between the deadline and the closing job, the app shows the campaign as "closing". This label is not stored; it is worked out from the status (`open` or `failed_1` to `failed_3`) and the deadline (passed). It updates when the page is loaded or refreshed, not live.
+34. Winners, losers and "closed" are saved together or not at all (one transaction). A failed closing is retried on the next run. The worker logs the error and carries on with the other campaigns. No alerting is built; the README says production needs it.
+35. Failures are counted in the status column, with no extra field. After more than 3 failures, the job stops trying. The statuses are listed in point 32. Assumptions: "more than 3" means 4 attempts in total, the 4th failure setting `gave_up`; the status names; the failure is saved right after the failed transaction is undone. Known limit: if the worker process itself dies, or the database cannot be reached, the failure is not counted and the campaign is tried again.
+36. A campaign with status `gave_up` is shown as "closing failed". It has no winners or losers and accepts no new or changed bids.
+37. There is no retry button. A `gave_up` campaign needs an administrator to change it in the database; the README says so.
+38. If the worker was off, it closes all overdue campaigns when it starts again.
+39. The advertiser has a "close now" button, for debugging purposes only, with an alert. It only moves the campaign's deadline to now; the scheduled job then closes the campaign as usual, so there is one way of closing. The original deadline is not kept. When clicked, the alert states that the effect is moving the deadline to now. Assumptions: the alert is a confirmation (cancel or confirm) that also says bidding ends now; the button is available only before the deadline; the UI marks it as a debugging tool and the README says it would not be in production.
+40. Creators have a "My bids" list, so they can track bids after a campaign leaves the matched list (points 16 and 36). It shows campaign, profile, amount and state: open, closing, closing failed, won or lost. Assumption: it lists all of the creator's bids, including those on campaigns still open.
+41. The application server uses Fastify.
+42. The database is accessed through the Drizzle ORM.
+43. Sample data is loaded only if asked with the `SEED_DATA` parameter; the default is false. The tables are always created on first start, by Drizzle migrations (`drizzle-kit`). Without sample data there is nobody to act as, because no screens for creating advertisers, creators or profiles are decided. Assumptions: the README gives `SEED_DATA=true docker compose up` as the command for testing; sample data is loaded only into an empty database, so a restart never duplicates it.
+44. Stack: TypeScript everywhere; React with Vite for the frontend; a REST API on Node with Fastify; the closing job in a separate Node worker process with a timer, and no queue; PostgreSQL; Vitest for tests, including tests against a real PostgreSQL.
+45. The project is run with `docker compose up`, which starts the database, API, worker and web. Reviewers need only Docker.
+46. A GitHub Actions workflow runs type checks and tests on every push. It is added only after the main features work.
+47. Sample data: 2 advertisers, about 8 creators (some with both a TikTok and an Instagram profile), about 12 profiles across all five genres with varied numbers, about 5 open campaigns with different platforms, genres and requirements, and a few bids. It covers: a creator whose two profiles match the same campaign, a suggested price capped at the budget, a winning bid above the target CPM balanced by others, and a campaign where some bids lose. One open campaign closes 10 minutes after loading, the others days later. There is also one closed campaign. All names and numbers are made up, and deadlines are relative to loading time. Assumption: the closed campaign is loaded with a past deadline, status `open` and its bids, and the worker closes it on its first run (point 38), so its results come from the real closing logic.
+48. Screen drafts are kept in the repository, in `drafts/`, so that reviewers can see them. They start with one static page; separate files will be made from it when asked. They are not app code, and what they show is not agreed until it is written here. Assumption: the folder name.
+
+## Not implemented
+
+- Live updates of open pages. When something changes (for example the deadline is moved by "close now", or a campaign is closed), pages already open show it only after a reload. Assumption: the server checks the deadline when a bid is sent, so a bid from an outdated page is still rejected.
