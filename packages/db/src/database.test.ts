@@ -1,4 +1,5 @@
 // Runs against a real PostgreSQL, in a temporary database that is dropped afterwards.
+import { findMatches, isAboveBudget, isAboveTargetCpm, matches, resultTotals, selectWinners } from '@wepush/core';
 import { count, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { createDb, type Db } from './client.ts';
@@ -43,6 +44,71 @@ test('sample data is loaded once', async () => {
   expect(await setupDatabase(db, { seed: true })).toBe(true);
   expect(await setupDatabase(db, { seed: true })).toBe(false);
   expect(await rowCounts()).toEqual([2, 8, 12, 6, 10]);
+});
+
+// The scenarios listed in seed.ts, checked with the rules of packages/core.
+describe('sample data', () => {
+  async function load() {
+    const [allCampaigns, profiles, allBids, allCreators] = await Promise.all([
+      db.select().from(campaigns),
+      db.select().from(socialMedia),
+      db.select().from(bids),
+      db.select().from(creators),
+    ]);
+    const campaign = (title: string) => allCampaigns.find((c) => c.title === title)!;
+    const creatorId = (name: string) => allCreators.find((c) => c.name === name)!.id;
+    const profilesOf = (name: string) => profiles.filter((p) => p.creatorId === creatorId(name));
+    const profile = (id: number) => profiles.find((p) => p.id === id)!;
+    return { allCampaigns, allBids, campaign, profilesOf, profile };
+  }
+
+  test('every bid was placed on a matching profile, within the budget', async () => {
+    const { allCampaigns, allBids, profile } = await load();
+    for (const bid of allBids) {
+      const campaign = allCampaigns.find((c) => c.id === bid.campaignId)!;
+      expect(matches(profile(bid.socialMediaId), campaign, bid.updatedAt)).toBe(true);
+      expect(isAboveBudget(bid.amountEuros, campaign.budgetEuros)).toBe(false);
+    }
+  });
+
+  test('two profiles of one creator match the same campaign', async () => {
+    const { allCampaigns, campaign, profilesOf } = await load();
+    const now = new Date();
+    for (const [name, title] of [['Anna', 'Morning workout shake'], ['Elena', 'Weekend city breaks']]) {
+      const match = findMatches(allCampaigns, profilesOf(name!), now).find((m) => m.campaign.id === campaign(title!).id);
+      expect(match?.profiles).toHaveLength(2);
+    }
+  });
+
+  test('suggested prices capped at the budget', async () => {
+    const { allCampaigns, campaign, profilesOf } = await load();
+    const now = new Date();
+    for (const [name, title, uncapped, capped] of [
+      ['Davide', 'Morning workout shake', 1_200, 500],
+      ['Elena', 'Weekend city breaks', 525, 300],
+      ['Marco', 'Quick dinner kits', 570, 400],
+    ] as const) {
+      const match = findMatches(allCampaigns, profilesOf(name), now).find((m) => m.campaign.id === campaign(title).id);
+      expect(match?.profiles[0]).toMatchObject({ uncappedPriceEuros: uncapped, suggestedPriceEuros: capped });
+    }
+  });
+
+  test('a bid above the target CPM wins, balanced by another, and one bid loses', async () => {
+    const { allBids, campaign, profile, profilesOf } = await load();
+    const summer = campaign('Summer protein launch');
+    const competing = allBids
+      .filter((b) => b.campaignId === summer.id)
+      .map((b) => ({ ...b, averageViews: profile(b.socialMediaId).averageViews }));
+    const winners = selectWinners(competing, summer.budgetEuros, summer.targetCpmCents);
+
+    const annaId = profilesOf('Anna')[0]!.creatorId;
+    const davideId = profilesOf('Davide')[0]!.creatorId;
+    expect(competing).toHaveLength(3);
+    expect(winners.map((b) => b.creatorId).sort((a, b) => a - b)).toEqual([annaId, davideId].sort((a, b) => a - b));
+    const anna = winners.find((b) => b.creatorId === annaId)!;
+    expect(isAboveTargetCpm(anna.amountEuros, anna.averageViews, summer.targetCpmCents)).toBe(true);
+    expect(resultTotals(winners)).toEqual({ spentEuros: 1_180, expectedViews: 190_000, pricePer1000ViewsCents: 622 });
+  });
 });
 
 describe('the database rejects', () => {
