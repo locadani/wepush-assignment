@@ -1,12 +1,11 @@
 // Checks of every input (practice 7). Each function returns the clean value or throws an
 // ApiError `validation` naming the invalid fields.
-import { CAMPAIGN_PLATFORMS, GENRES, isBeforeDeadline, MAX_TITLE_LENGTH } from '@wepush/core';
+import { CAMPAIGN_PLATFORMS, GENRES, isBeforeDeadline, MAX_DESCRIPTION_LENGTH, MAX_TITLE_LENGTH } from '@wepush/core';
 import type { BidRequest, NewCampaignRequest } from './contract.ts';
 import { ApiError } from './errors.ts';
 
 /** The largest value of a PostgreSQL `integer` column. */
 const MAX_INTEGER = 2_147_483_647;
-const MAX_DESCRIPTION = 500;
 /** ISO 8601 with a time zone, e.g. 2026-12-05T17:00:00.000Z or 2026-12-05T18:00+01:00. */
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
 
@@ -46,8 +45,8 @@ export function readNewCampaign(input: unknown, now: Date): NewCampaignRequest {
   let description: string | null = null;
   if (typeof body.description === 'string') {
     description = body.description.trim() || null;
-    if (description !== null && description.length > MAX_DESCRIPTION) {
-      errors.description = `At most ${MAX_DESCRIPTION} characters`;
+    if (description !== null && description.length > MAX_DESCRIPTION_LENGTH) {
+      errors.description = `At most ${MAX_DESCRIPTION_LENGTH} characters`;
     }
   } else if (body.description !== null && body.description !== undefined) {
     errors.description = 'Must be text';

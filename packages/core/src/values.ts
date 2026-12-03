@@ -8,5 +8,7 @@ export type CampaignPlatform = (typeof CAMPAIGN_PLATFORMS)[number];
 export const GENRES = ['fitness', 'beauty', 'food', 'tech', 'travel'] as const;
 export type Genre = (typeof GENRES)[number];
 
-// The longest campaign title, checked by the API, the database and the form (decision 109).
+// The longest campaign title and description, checked by the API, the database and the form
+// (decisions 54 and 109).
 export const MAX_TITLE_LENGTH = 100;
+export const MAX_DESCRIPTION_LENGTH = 500;

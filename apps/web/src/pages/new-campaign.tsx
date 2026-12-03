@@ -1,5 +1,5 @@
 import type { CampaignPlatform, Genre, NewCampaignRequest, NewCampaignResponse } from '@wepush/api/contract';
-import { CAMPAIGN_PLATFORMS, GENRES } from '@wepush/core';
+import { CAMPAIGN_PLATFORMS, GENRES, MAX_DESCRIPTION_LENGTH, MAX_TITLE_LENGTH } from '@wepush/core';
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { ErrorMessage } from '@/components/error-message.tsx';
@@ -76,10 +76,10 @@ export function NewCampaignPage() {
       <Panel>
         <form onSubmit={submit} noValidate className="space-y-3">
           <FormField id="title" label="Title" error={errors.title}>
-            <Input {...field('title')} />
+            <Input {...field('title')} maxLength={MAX_TITLE_LENGTH} />
           </FormField>
           <FormField id="description" label="Description (optional)" error={errors.description}>
-            <Textarea {...field('description')} maxLength={500} />
+            <Textarea {...field('description')} maxLength={MAX_DESCRIPTION_LENGTH} />
           </FormField>
           <FormField id="budgetEuros" label="Budget (€, whole euros)" error={errors.budgetEuros}>
             <Input {...field('budgetEuros')} inputMode="numeric" />
