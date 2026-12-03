@@ -198,3 +198,7 @@ In short: a bid locks the campaign row; closing claims it. So a bid is either co
 120. Agreed by the author. Numbers and dates are shown in British English format (`€1,000`, `5 Dec 2026, 18:00`). Prices per 1,000 views, the target CPM included, always have two decimals. The campaign platform `both` is shown as "TikTok or Instagram".
 121. Agreed by the author. The shadcn components are copied into `apps/web/src/components/ui` by shadcn's command line tool (settings in `apps/web/components.json`). They bring the libraries `radix-ui`, `class-variance-authority`, `cn` and `lucide-react`. The dialog has no animation.
 122. Assumption (to verify). If the list of users cannot be loaded, the header leaves out the name and shows no error of its own. The failure is written to the browser console. The page shows the error from its own load, so the same error does not appear twice.
+
+### GitHub Actions (decision 46)
+
+123. Assumption (to verify). The workflow is `.github/workflows/ci.yml`: one job on `ubuntu-latest` with Node 26 and a PostgreSQL 18 service, with the same image, password and port (5433) as `docker-compose.yml`, so the tests use their default `DATABASE_URL`. It runs `npm ci`, `npm run typecheck` and `npm test` on every push to any branch. It does not run separately for pull requests. It does not build the Docker image or the web, lint or deploy. The actions are pinned to a major version (`@v7`), and the workflow can only read the repository.

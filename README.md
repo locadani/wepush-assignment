@@ -35,6 +35,8 @@ npm test
 
 Each test file that uses the database creates its own temporary database and drops it afterwards, so the app's data is not touched. With no database the tests fail; they are not skipped. To use another PostgreSQL, set `DATABASE_URL` to a server URL.
 
+GitHub Actions runs the same type checks and tests on every push ([ci.yml](.github/workflows/ci.yml)).
+
 ## A short walkthrough
 
 1. Pick **Peak Nutrition**. "Summer protein launch" is already closed: the worker closed it on start. Open it to see the winners, the losers and the totals against the budget and target CPM.
