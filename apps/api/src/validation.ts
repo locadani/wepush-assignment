@@ -1,6 +1,6 @@
 // Checks of every input (practice 7). Each function returns the clean value or throws an
 // ApiError `validation` naming the invalid fields.
-import { CAMPAIGN_PLATFORMS, GENRES, isBeforeDeadline } from '@wepush/core';
+import { CAMPAIGN_PLATFORMS, GENRES, isBeforeDeadline, MAX_TITLE_LENGTH } from '@wepush/core';
 import type { BidRequest, NewCampaignRequest } from './contract.ts';
 import { ApiError } from './errors.ts';
 
@@ -41,6 +41,7 @@ export function readNewCampaign(input: unknown, now: Date): NewCampaignRequest {
 
   const title = typeof body.title === 'string' ? body.title.trim() : '';
   if (title === '') errors.title = 'Required';
+  else if (title.length > MAX_TITLE_LENGTH) errors.title = `At most ${MAX_TITLE_LENGTH} characters`;
 
   let description: string | null = null;
   if (typeof body.description === 'string') {

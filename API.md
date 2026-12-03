@@ -62,7 +62,7 @@ Newest first (highest ID first). **(A)**
 
 ### `POST /api/advertisers/:advertiserId/campaigns`
 
-Rules are in decisions 53 and 54. Returns `201 { "id": 7 }`.
+Rules are in decisions 53 and 54; the title has at most 100 characters (decision 109). Returns `201 { "id": 7 }`.
 
 ```json
 { "title": "...", "description": null, "budgetEuros": 1000, "targetCpmCents": 1000,
